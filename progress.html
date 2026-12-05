@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>제품 진행현황</title>
+<title>이진주방산업 | 제작 진행현황</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,"Malgun Gothic",sans-serif;background:#f1f5f9;color:#1e293b}
 .w{max-width:860px;margin:0 auto;padding:14px}h1{font-size:20px;margin:6px 0}
@@ -19,8 +20,29 @@ button{cursor:pointer;border:0;border-radius:6px;padding:9px 14px;font-weight:70
 .wm{position:absolute;left:8px;bottom:34px;right:8px;color:#fff;opacity:.4;font-size:11px;line-height:1.5;pointer-events:none;text-shadow:0 0 3px #000}
 .tl div{border-left:3px solid #2563eb;padding:2px 0 8px 10px;font-size:13px}
 table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}th,td{padding:10px 6px;border-bottom:1px solid #e2e8f0;text-align:left}th{background:#e2e8f0}tr.r{cursor:pointer}.sc{overflow-x:auto}
+
+/* 스테인리스 + 청사진 + 용접 불꽃색 */
+:root{--navy:#081a2e;--blue:#0b63b6;--cyan:#6fd3ff;--spark:#ff9d2e}
+body{background-color:var(--navy);background-image:linear-gradient(#6fd3ff12 1px,transparent 1px),linear-gradient(90deg,#6fd3ff12 1px,transparent 1px),radial-gradient(ellipse at 80% 0,#17508a 0,transparent 60%);background-size:32px 32px,32px 32px,100% 900px;font-family:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;min-height:100vh}
+.w{max-width:980px}
+.hero{position:relative;overflow:hidden;min-height:250px;display:flex;align-items:flex-end;padding:24px;margin-bottom:12px;border-radius:4px 28px 4px 4px;border-bottom:4px solid var(--spark);background:linear-gradient(90deg,#081a2ef2 25%,#081a2e55),url(bg.jpg) center/cover,linear-gradient(125deg,#0d2b4b,#1b5d92)}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--cyan);stroke-width:1.4;opacity:.55}
+.ht{position:relative;color:#fff}.ht h1{font-family:"Black Han Sans","Malgun Gothic",sans-serif;font-weight:400;font-size:clamp(36px,9vw,70px);line-height:1.1;margin:0;text-shadow:0 3px 18px #000a}.ht p{margin:8px 0 0;color:#cfeaff;font-size:15px}
+.g1{animation:sp 40s linear infinite}.g2{animation:sp 22s linear infinite reverse}@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.g1,.g2{animation:none}}
+.bar{background:#0e2a47e6;border:1px solid #6fd3ff44;border-radius:4px;font-size:13px}
+.w>.s{color:#a9c9e4}
+.box,.card{background:linear-gradient(160deg,#fff,#e9eef4);border-radius:4px 18px 4px 4px;box-shadow:0 10px 28px #0006;color:#14253a}
+.box a{color:var(--blue);font-weight:800}
+button{background:var(--blue);border-radius:4px}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--spark);outline-offset:2px}
+.chips button{background:#12365a;color:#d6ecff;border:1px solid #6fd3ff44}.chips .on{background:var(--spark);color:#1c1000;border-color:var(--spark)}
+table{background:#f8fafc;box-shadow:0 10px 28px #0006}th{background:#12365a;color:#fff;white-space:nowrap}tr.r:hover{background:#dff1ff}
+.steps i.d{background:var(--blue)}.steps i.c,.pb div{background:var(--spark)}
+#list{color:#cfeaff}#list table,#list .card{color:#14253a}
+@media(max-width:600px){.hero svg{opacity:.3}}
+.blog{display:inline-block;background:#ff9d2e;color:#1c1000;font-weight:700;text-decoration:none;padding:9px 16px;border-radius:4px}
 </style></head><body><div class="w">
-<h1>🏭 제품 진행현황</h1><div class="bar" id="ct"></div>
+<header class="hero"><svg viewBox="0 0 420 260" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g class="g1" style="transform-origin:285px 105px"><polygon points="355.0,105.0 364.7,109.2 363.8,117.5 353.5,119.6 350.8,128.9 358.5,136.2 354.8,143.7 344.4,142.1 338.6,150.0 343.4,159.4 337.4,165.2 328.1,160.2 320.0,165.6 321.2,176.1 313.6,179.5 306.6,171.6 297.2,173.9 294.7,184.2 286.4,184.8 282.6,175.0 272.8,173.9 267.0,182.8 259.0,180.5 258.8,169.9 250.0,165.6 241.5,171.9 234.8,167.0 238.2,157.0 231.4,150.0 221.3,153.0 216.6,146.1 223.2,137.9 219.2,128.9 208.7,128.3 206.7,120.2 215.7,114.7 215.0,105.0 205.3,100.8 206.2,92.5 216.5,90.4 219.2,81.1 211.5,73.8 215.2,66.3 225.6,67.9 231.4,60.0 226.6,50.6 232.6,44.8 241.9,49.8 250.0,44.4 248.8,33.9 256.4,30.5 263.4,38.4 272.8,36.1 275.3,25.8 283.6,25.2 287.4,35.0 297.2,36.1 303.0,27.2 311.0,29.5 311.2,40.1 320.0,44.4 328.5,38.1 335.2,43.0 331.8,53.0 338.6,60.0 348.7,57.0 353.4,63.9 346.8,72.1 350.8,81.1 361.3,81.7 363.3,89.8 354.3,95.3"/><circle cx="285" cy="105" r="54"/><circle cx="285" cy="105" r="17"/><line x1="285" y1="105" x2="339.6" y2="105.0"/><line x1="285" y1="105" x2="312.3" y2="152.3"/><line x1="285" y1="105" x2="257.7" y2="152.3"/><line x1="285" y1="105" x2="230.4" y2="105.0"/><line x1="285" y1="105" x2="257.7" y2="57.7"/><line x1="285" y1="105" x2="312.3" y2="57.7"/></g><g class="g2" style="transform-origin:375px 190px"><polygon points="413.0,190.0 418.1,194.1 416.6,202.1 410.3,204.0 405.7,212.3 407.5,218.6 401.6,224.2 395.4,222.1 386.7,226.1 384.4,232.3 376.4,233.3 372.6,227.9 363.3,226.1 357.8,229.8 350.7,225.8 350.8,219.3 344.3,212.3 337.7,212.1 334.2,204.7 338.2,199.5 337.0,190.0 331.9,185.9 333.4,177.9 339.7,176.0 344.3,167.7 342.5,161.4 348.4,155.8 354.6,157.9 363.3,153.9 365.6,147.7 373.6,146.7 377.4,152.1 386.7,153.9 392.2,150.2 399.3,154.2 399.2,160.7 405.7,167.7 412.3,167.9 415.8,175.3 411.8,180.5"/><circle cx="375" cy="190" r="29"/><circle cx="375" cy="190" r="9"/><line x1="375" y1="190" x2="404.6" y2="190.0"/><line x1="375" y1="190" x2="389.8" y2="215.7"/><line x1="375" y1="190" x2="360.2" y2="215.7"/><line x1="375" y1="190" x2="345.4" y2="190.0"/><line x1="375" y1="190" x2="360.2" y2="164.3"/><line x1="375" y1="190" x2="389.8" y2="164.3"/></g><path d="M20 238H405M20 232v12M405 232v12" stroke-dasharray="6 4"/></svg><div class="ht"><h1>이진주방산업</h1><p>주방설비·산업기계 제작 진행현황</p><p><a class="blog" href="https://blog.naver.com/fb1234/224146252228" target="_blank" rel="noopener">회사 블로그 보기</a></p></div></header><div class="bar" id="ct"></div>
 <p class="s">접속하시면 접속 IP 주소가 기록됩니다.</p>
 <div class="box"><b>검색</b> <span class="s">회사명·제품명 또는 부여받은 진행번호 8자리</span><br><br>
 <input id="code" placeholder="검색어 또는 진행번호" style="width:220px" onkeydown="if(event.key=='Enter')look()"> <button onclick="look()">검색</button>
