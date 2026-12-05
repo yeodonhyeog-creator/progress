@@ -47,11 +47,7 @@ table{background:#f8fafc;box-shadow:0 10px 28px #0006}th{background:#12365a;colo
 <div class="box"><b>검색</b> <span class="s">회사명·제품명 또는 부여받은 진행번호 8자리</span><br><br>
 <input id="code" placeholder="검색어 또는 진행번호" style="width:220px" onkeydown="if(event.key=='Enter')look()"> <button onclick="look()">검색</button>
 <div id="det"></div></div>
-<details class="box"><summary><b>✉️ 기타 문의 이메일 보내기</b></summary>
-<p class="s">문의 내용은 이 게시판에 저장하지 않고, 본인의 메일로 보냅니다. 메일 앱에서 '보내기'를 눌러야 전달됩니다.</p>
-<p><input id="q_co" placeholder="회사명" maxlength="50"> <input id="q_tel" placeholder="답변받을 연락처" maxlength="80"></p>
-<textarea id="q_body" placeholder="문의 내용" maxlength="500" style="width:100%;min-height:90px;font:inherit"></textarea>
-<p><button onclick="mail()">메일 앱으로 보내기</button> <button style="background:#475569" onclick="copyQ()">주소와 내용 복사</button></p><div id="q_msg" style="white-space:pre-wrap"></div></details>
+<div class="box">✉️ <b>이메일 문의</b> <a href="mailto:fb1234@naver.com">fb1234@naver.com</a></div>
 <div class="box" style="line-height:1.9"><b>본인 진행 기록이 없을 때 문의</b> <a href="tel:01026623322">010-2662-3322</a> (<a href="sms:01026623322">문자 보내기</a>)<br><b>A/S 및 기술 문의</b> <a href="tel:01042731972">010-4273-1972</a> (<a href="sms:01042731972">문자 보내기</a>)<br>문자 남겨 주시면 바로 답변 드리겠습니다.</div>
 <div class="chips" id="cats"></div><div class="chips" id="chips"></div><div class="sc" id="list">불러오는 중…</div></div>
 <script>
@@ -99,10 +95,6 @@ async function init(){
  var r=await db.rpc('prog_list');if(r.error){$('list').textContent='불러오지 못했습니다. (서버 설정 확인)';return}
  all=r.data||[];render();
  var c=new URLSearchParams(location.search).get('c');if(c){$('code').value=c;look()}}
-function qtext(){return $('q_body').value.trim()+'\n\n회사명: '+$('q_co').value+'\n연락처: '+$('q_tel').value}
-function qok(){var m=!cfg.mail?'문의 이메일이 아직 등록되지 않았습니다. 전화로 문의해 주세요.':!$('q_body').value.trim()?'문의 내용을 입력하세요.':'';$('q_msg').textContent=m;return!m}
-function mail(){if(!qok())return;location.href='mailto:'+cfg.mail+'?subject='+encodeURIComponent('기타 문의 '+$('q_co').value)+'&body='+encodeURIComponent(qtext());$('q_msg').textContent='메일 앱이 열리지 않으면 "주소와 내용 복사"를 누르세요.'}
-async function copyQ(){if(!qok())return;var t='받는 사람: '+cfg.mail+'\n\n'+qtext();try{await navigator.clipboard.writeText(t);$('q_msg').textContent='복사했습니다. 사용하시는 메일에 붙여넣어 보내세요.'}catch(e){$('q_msg').textContent=t}}
 async function look(){var c=$('code').value.trim();$('det').innerHTML='';
  if(!/^[A-Za-z0-9]{8}$/.test(c)){kw=c.toLowerCase();render();return}
  $('det').innerHTML='조회 중…';
