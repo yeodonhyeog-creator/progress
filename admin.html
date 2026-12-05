@@ -21,9 +21,6 @@ button{cursor:pointer;border:1px solid #cbd5e1;border-radius:6px;padding:7px 11p
  <div id="st1"><div class="row"><input id="em" type="email" placeholder="이메일" style="width:100%"></div>
  <div class="row"><input id="pw" type="password" placeholder="비밀번호" style="width:100%"></div>
  <button class="p" onclick="login()" style="width:100%">로그인</button></div>
- <div id="st2" style="display:none"><p class="s" id="mdesc"></p><div id="qr" style="display:none;text-align:center"><img id="qri" width="170"><div class="s" id="sec"></div></div>
- <div class="row"><input id="code" inputmode="numeric" maxlength="6" placeholder="인증 앱 6자리 코드" style="width:100%"></div>
- <button class="p" onclick="verify()" style="width:100%">확인</button></div>
  <div id="err"></div>
 </div>
 
@@ -31,49 +28,44 @@ button{cursor:pointer;border:1px solid #cbd5e1;border-radius:6px;padding:7px 11p
  <div class="row" style="justify-content:space-between"><span class="s" id="me"></span><button onclick="logout()">로그아웃</button></div>
 
  <div class="box"><h2>📞 영상 위에 희미하게 표시될 문의 번호</h2>
-  <div class="row"><input id="c_tech" placeholder="기술문의 번호"><input id="c_prog" placeholder="진행사항 문의 번호"><input id="c_make" placeholder="제작 문의 번호"><button class="p" onclick="saveCfg()">저장</button></div></div>
+  <div class="row"><input id="c_tech" placeholder="기술문의 번호"><input id="c_prog" placeholder="진행사항 문의 번호"><input id="c_make" placeholder="제작 문의 번호"><input id="c_mail" type="email" placeholder="공개할 문의 이메일 (선택)"><button class="p" onclick="saveCfg()">저장</button></div></div>
 
- <div class="box"><h2>➕ 새 제품 등록 <span class="s">(입력한 회사명·연락처는 가려진 형태만 서버에 저장됩니다)</span></h2>
-  <div class="row"><input id="a_co" placeholder="회사명 (예: 삼성식품)" oninput="pv()"><input id="a_prod" placeholder="제품명 (예: 교반기)" oninput="pv()"><input id="a_tel" placeholder="연락처" oninput="pv()"></div>
-  <div class="row"><span class="s">제작 시작</span><input id="a_make" type="datetime-local"><span class="s">출고 예정</span><input id="a_ship" type="datetime-local"></div>
+ <div class="box"><h2>➕ 새 제품 등록 <span class="s">(회사명은 입력한 그대로 공개됩니다. 가릴 글자는 ##으로 쓰세요. 이름·주소는 적지 마세요)</span></h2>
+  <div class="row"><select id="a_kind" onchange="pv()"><option value="">제작</option><option value="[A/S] ">A/S</option><option value="[불편사항] ">불편사항</option></select><input id="a_co" placeholder="회사명 (예: 삼성##)" oninput="pv()"><input id="a_prod" placeholder="제품명 (예: 교반기)" oninput="pv()"></div>
+  <div class="row"><span class="s">제작 시작</span><input id="a_make" type="datetime-local"><span class="s">예상 출고 일시</span><input id="a_ship" type="datetime-local"></div>
   <textarea id="a_items" placeholder="품목·사양 (한 줄에 하나씩, 예: 교반기 500L 스테인리스 1대)"></textarea>
   <div class="row"><span class="s">공개 표시 미리보기 →</span><b id="a_pv">-</b> <button class="p" onclick="addItem()">등록</button></div></div>
 
  <div class="row"><b>등록 목록</b> <span id="cnt" class="s"></span> <input id="q" placeholder="검색" oninput="draw()" style="margin-left:auto"></div>
- <div id="list"></div>
+<div id="list"></div>
+ <div class="box"><h2>🌐 접속 IP 기록 <span class="s">(최근 100건)</span></h2><button onclick="visits()">새로고침</button><div id="vis" class="s" style="max-height:300px;overflow:auto;margin-top:8px"></div></div>
 </div>
 <div id="toast"></div></div>
 <script>
-var URL_='https://qabrelgdencnuicsxsnk.supabase.co',KEY='sb_publishable_E7ncnVoccs3RxcZNO6ywXA_Ii05_l_L';
+var URL_='https://yzgmqbnrsylxrwokrjii.supabase.co',KEY='sb_publishable_s-xgGybt-6N5RLqn_8r6Bw_nRF5yIHG';
 var ST=[['quote','견적완료'],['wait','진행대기'],['doing','진행중'],['test','테스트중'],['ready','출고대기'],['done','완료']];
+var AS=['접수완료','처리대기','처리중','확인중','마무리대기','처리완료'];
+function kind(t){var m=/^\[(A\/S|불편사항)\]/.exec(t||'');return m?m[1]:'제작'}
+function lab(t,k){return kind(t)=='제작'?ST[k][1]:AS[k]}
 var db=supabase.createClient(URL_,KEY),rows=[],fid='';
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function say(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(say.t);say.t=setTimeout(function(){e.style.display='none'},2200)}
-function mName(s){s=(s||'').replace(/\(주\)|㈜|주식회사|\(유\)/g,'').trim();if(!s)return'○○';return s.length<=2?s[0]+'○':s.slice(0,2)+'○'.repeat(Math.min(s.length-2,3))}
-function mTel(s){var d=(s||'').replace(/\D/g,'');if(d.length<9)return'';var p=d.indexOf('02')==0?2:3;return d.slice(0,p)+'-****-'+d.slice(-4)}
-function pv(){$('a_pv').textContent=mName($('a_co').value)+' '+($('a_prod').value||'제품')+(mTel($('a_tel').value)?'  ('+mTel($('a_tel').value)+')':'')}
+function mName(s){return(s||'').trim()||'○○'}
+function kt(t){return t?new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):''}
+function pv(){$('a_pv').textContent=$('a_kind').value+mName($('a_co').value)+' '+($('a_prod').value||'제품')}
 function showErr(id,m){$(id).textContent=m}
-/* ---------- 로그인: 이메일+비밀번호 → 인증앱 코드 ---------- */
+/* ---------- 로그인: 이메일+비밀번호 ---------- */
 async function isAdm(){var s=await db.auth.getSession();if(!s.data.session)return false;
- var l=await db.auth.mfa.getAuthenticatorAssuranceLevel();if(!l.data||l.data.currentLevel!=='aal2')return false;
  var r=await db.rpc('is_admin');return !r.error&&r.data===true}
 async function login(){showErr('err','');var e=$('em').value.trim(),p=$('pw').value;if(!e||!p)return showErr('err','이메일과 비밀번호를 입력하세요.');
+ try{localStorage.setItem('adm_em',e)}catch(x){}
  var r=await db.auth.signInWithPassword({email:e,password:p});if(r.error)return showErr('err','이메일 또는 비밀번호가 올바르지 않습니다.');
- var pre=await db.rpc('is_admin_email');if(pre.error||pre.data!==true){await db.auth.signOut();return showErr('err','관리자 권한이 없는 계정입니다.')}
- try{var l=await db.auth.mfa.getAuthenticatorAssuranceLevel();if(l.data&&l.data.currentLevel==='aal2'&&await isAdm())return start();
-  var lf=await db.auth.mfa.listFactors(),v=(lf.data&&lf.data.totp)||[];
-  if(v.length){fid=v[0].id;$('mdesc').textContent='인증 앱의 6자리 코드를 입력하세요.'}
-  else{((lf.data&&lf.data.all)||[]).forEach(function(f){if(f.factor_type==='totp'&&f.status!=='verified')db.auth.mfa.unenroll({factorId:f.id})});
-   var en=await db.auth.mfa.enroll({factorType:'totp',friendlyName:'progress '+Date.now()});if(en.error)throw en.error;
-   fid=en.data.id;$('qri').src=en.data.totp.qr_code;$('sec').textContent=en.data.totp.secret;$('qr').style.display='block';
-   $('mdesc').textContent='처음 한 번만 등록: 인증 앱(Google Authenticator 등)으로 QR을 스캔하고 6자리 코드를 입력하세요.'}
-  $('st1').style.display='none';$('st2').style.display='block'}catch(x){showErr('err','2단계 인증 준비 실패: '+(x.message||x))}}
-async function verify(){showErr('err','');var c=$('code').value.replace(/\s/g,'');if(!/^\d{6}$/.test(c))return showErr('err','6자리 숫자를 입력하세요.');
- var v=await db.auth.mfa.challengeAndVerify({factorId:fid,code:c});if(v.error){$('code').value='';return showErr('err','코드가 올바르지 않습니다.')}
- if(await isAdm())start();else{await db.auth.signOut();showErr('err','관리자 확인에 실패했습니다.')}}
+ if(await isAdm())return start();await db.auth.signOut();showErr('err','관리자 권한을 확인하지 못했습니다.')}
 async function logout(){await db.auth.signOut();location.reload()}
-async function start(){$('login').style.display='none';$('app').style.display='block';var s=await db.auth.getSession();$('me').textContent=s.data.session.user.email;await load()}
+async function start(){$('login').style.display='none';$('app').style.display='block';var s=await db.auth.getSession();$('me').textContent=s.data.session.user.email;db.rpc('prog_visit',{p_page:'관리자'}).then(visits);await load()}
+async function visits(){var r=await db.from('prog_visits').select('*').order('visited_at',{ascending:false}).limit(100);
+ $('vis').innerHTML=r.error?esc(r.error.message):(r.data||[]).map(function(v){return'<div>'+esc(kt(v.visited_at))+' | '+esc(v.page)+' | <b>'+esc(v.ip)+'</b></div>'}).join('')||'기록이 없습니다.'}
 /* ---------- 데이터 ---------- */
 async function load(){var r=await db.from('prog_items').select('*').order('updated_at',{ascending:false});
  if(r.error){$('list').innerHTML='<div class="box r">불러오지 못했습니다: '+esc(r.error.message)+'<br><span class="s">supabase_setup.sql을 실행했는지 확인하세요.</span></div>';return}
@@ -84,21 +76,21 @@ function base(){return location.href.replace(/admin\.html.*$/,'').replace(/[?#].
 function draw(){var q=($('q').value||'').trim(),l=rows.filter(function(i){return !q||(i.title+i.company_masked+(i.track_code||'')).indexOf(q)>-1});
  $('cnt').textContent=l.length+'건';
  $('list').innerHTML=l.map(function(it){var d=it.detail||{},id=it.id;
-  var b=ST.map(function(s){return'<button class="'+(it.stage==s[0]?'on':'')+'" onclick="stage(\''+id+'\',\''+s[0]+'\')">'+s[1]+'</button>'}).join('');
-  return'<div class="card '+(it.hidden?'hid':'')+'"><div class="row" style="justify-content:space-between"><b>'+esc(it.title)+(it.hidden?' (숨김)':'')+'</b><span class="s">'+esc(it.company_masked||'')+' '+esc(it.phone_masked||'')+' · '+(it.updated_at||'').slice(0,16).replace('T',' ')+'</span></div>'+
+  var b=ST.map(function(s,k){return'<button class="'+(it.stage==s[0]?'on':'')+'" onclick="stage(\''+id+'\',\''+s[0]+'\')">'+lab(it.title,k)+'</button>'}).join('');
+  return'<div class="card '+(it.hidden?'hid':'')+'"><div class="row" style="justify-content:space-between"><b>'+esc(it.title)+(it.hidden?' (숨김)':'')+'</b><span class="s">'+esc(it.company_masked||'')+' · '+kt(it.updated_at)+'</span></div>'+
   '<div class="row">'+b+'<input id="pp_'+id+'" type="number" min="0" max="100" value="'+it.percent+'" style="width:64px"><span class="s">% (진행중일 때)</span></div>'+
   '<div class="row"><input id="pv_'+id+'" value="'+esc(it.video_url||'')+'" placeholder="영상/블로그 링크 (유튜브·네이버TV·카카오TV·블로그)" style="flex:1;min-width:220px"><button onclick="vid(\''+id+'\')">영상 저장</button></div>'+
-  '<div class="row"><input id="pt_'+id+'" value="'+esc(it.title)+'" style="flex:1;min-width:160px" title="공개 제목"><span class="s">제작</span><input id="pm_'+id+'" type="datetime-local" value="'+esc(d.makeAt||'')+'"><span class="s">출고</span><input id="ps_'+id+'" type="datetime-local" value="'+esc(d.shipAt||'')+'"><button onclick="info(\''+id+'\')">정보 저장</button></div>'+
+  '<div class="row"><input id="pt_'+id+'" value="'+esc(it.title)+'" style="flex:1;min-width:160px" title="공개 제목"><span class="s">제작</span><input id="pm_'+id+'" type="datetime-local" value="'+esc(d.makeAt||'')+'"><span class="s">예상 출고</span><input id="ps_'+id+'" type="datetime-local" value="'+esc(d.shipAt||'')+'"><button onclick="info(\''+id+'\')">정보 저장</button></div>'+
   '<div class="row"><input id="pn_'+id+'" value="'+esc(d.memo||'')+'" placeholder="손님에게 보일 안내 메모" style="flex:1;min-width:220px"><button onclick="memo(\''+id+'\')">메모 저장</button></div>'+
   '<div class="row"><button class="g" onclick="code(\''+id+'\')">🔑 진행번호 '+(it.track_code?'보기/복사':'발급')+'</button>'+(it.track_code?'<b style="letter-spacing:2px">'+esc(it.track_code)+'</b>':'')+
   '<button onclick="hide(\''+id+'\','+!it.hidden+')">'+(it.hidden?'👁 공개':'🙈 숨김')+'</button><button class="r" onclick="del(\''+id+'\')">🗑 삭제</button></div></div>'}).join('')||'<div class="box s">등록된 제품이 없습니다.</div>'}
 async function addItem(){var co=$('a_co').value.trim(),pr=$('a_prod').value.trim();if(!co&&!pr)return say('회사명 또는 제품명을 입력하세요.');
  var items=$('a_items').value.split('\n').map(function(x){return x.trim()}).filter(Boolean).map(function(x){return{name:x}});
- var r=await db.from('prog_items').insert({title:mName(co)+' '+(pr||'제품'),company_masked:mName(co),phone_masked:mTel($('a_tel').value),stage:'quote',percent:0,
+ var r=await db.from('prog_items').insert({title:$('a_kind').value+mName(co)+' '+(pr||'제품'),company_masked:mName(co),phone_masked:'',stage:'quote',percent:0,
   detail:{items:items,makeAt:$('a_make').value,shipAt:$('a_ship').value,memo:'',log:[{t:new Date().toISOString(),s:'quote',p:0}]}});
- if(r.error)return say('⚠️ '+r.error.message);['a_co','a_prod','a_tel','a_make','a_ship','a_items'].forEach(function(i){$(i).value=''});pv();say('✅ 등록되었습니다');load()}
+ if(r.error)return say('⚠️ '+r.error.message);['a_co','a_prod','a_make','a_ship','a_items'].forEach(function(i){$(i).value=''});pv();say('✅ 등록되었습니다');load()}
 async function stage(id,s){var it=get(id),p=s=='doing'?Math.max(0,Math.min(100,+$('pp_'+id).value||0)):(s=='quote'||s=='wait'?0:100),d=it.detail||{};
- d.log=(d.log||[]).concat([{t:new Date().toISOString(),s:s,p:p}]);if(await upd(id,{stage:s,percent:p,detail:d}))load()}
+ d.makeAt=$('pm_'+id).value;d.shipAt=$('ps_'+id).value;d.log=(d.log||[]).concat([{t:new Date().toISOString(),s:s,p:p}]);if(await upd(id,{stage:s,percent:p,detail:d}))load()}
 async function vid(id){if(await upd(id,{video_url:$('pv_'+id).value.trim()})){say('✅ 영상 저장');load()}}
 async function memo(id){var d=get(id).detail||{};d.memo=$('pn_'+id).value;if(await upd(id,{detail:d})){say('✅ 메모 저장');load()}}
 async function info(id){var d=get(id).detail||{};d.makeAt=$('pm_'+id).value;d.shipAt=$('ps_'+id).value;if(await upd(id,{title:$('pt_'+id).value.trim()||'제품',detail:d})){say('✅ 저장');load()}}
@@ -108,6 +100,7 @@ async function code(id){var it=get(id),c=it.track_code;
  var link=base()+'?c='+c,txt='진행번호: '+c+'\n바로가기: '+link;
  try{await navigator.clipboard.writeText(txt);say('📋 진행번호와 링크가 복사되었습니다')}catch(e){prompt('주문자에게 전달하세요',txt)}}
 async function del(id){if(!confirm('이 항목을 삭제할까요? (복구 불가)'))return;var r=await db.from('prog_items').delete().eq('id',id);if(r.error)say('⚠️ '+r.error.message);else load()}
-async function saveCfg(){var r=await db.from('prog_settings').upsert(['tech','prog','make'].map(function(k){return{k:k,v:$('c_'+k).value}}));say(r.error?'⚠️ '+r.error.message:'✅ 저장되었습니다')}
+async function saveCfg(){var r=await db.from('prog_settings').upsert(['tech','prog','make','mail'].map(function(k){return{k:k,v:$('c_'+k).value}}));say(r.error?'⚠️ '+r.error.message:'✅ 저장되었습니다')}
+try{$('em').value=localStorage.getItem('adm_em')||''}catch(x){}
 isAdm().then(function(ok){if(ok)start()});
 </script></body></html>
