@@ -97,7 +97,7 @@ function hs(s){var h=2166136261;s=String(s);for(var i=0;i<s.length;i++){h^=s.cha
 function gen(sid){var h=hs(sid);return{company:'###'.slice(0,2+h%2)+CO[(h>>>3)%CO.length],product:PR[(h>>>7)%PR.length]}}
 function mt(i,f){return f=='intake'?!!i.lbl:i.stage==f&&!(f=='wait'&&i.lbl)}
 function sched(a){var today=day(new Date());return a.map(function(x){var g=gen(x.sid),co=x.company||g.company,pr=x.product||g.product,st=x.stage,lb='';
- if(!st){if(x.kind=='quotecal')st='quote';else if(x.ship&&x.ship.slice(0,10)<today)st='done';else{st='wait';lb='접수'}}
+ if(!st){var age=(new Date(today)-new Date(String(x.recv||'').slice(0,10)))/864e5,ex=/충진기/.test((x.product||'')+' '+(x.items||''));if(age>=21&&!ex)st='done';else if(x.kind=='quotecal')st='quote';else if(x.ship&&x.ship.slice(0,10)<today)st='done';else{st='wait';lb='접수'}}
  return{id:'s_'+x.sid,title:pr,company_masked:co,stage:st,percent:x.percent||0,ship_at:x.ship||'',video_url:'',updated_at:x.recv,lbl:lb,region:x.region||'',items:x.items||'',ref:x.ref||'',note:x.note||''}})}
 function dd(t){return/^\d{4}-\d\d-\d\d$/.test(t||'')?t:day(t)}
 function det(it){var h='';if(it.ref)h+='<div class="s">견적번호 '+esc(it.ref)+'</div>';if(it.items)h+='<ul>'+it.items.split('\n').map(function(i){return'<li>'+esc(i)+'</li>'}).join('')+'</ul>';if(it.note)h+='<p>📝 '+esc(it.note)+'</p>';return h}
@@ -109,7 +109,7 @@ async function init(){
  db.rpc('prog_visit',{p_page:'게시판'}).then(function(){});
  var r=await db.rpc('prog_list');if(r.error){$('list').textContent='불러오지 못했습니다. (서버 설정 확인)';return}
  all=r.data||[];render();
- var q=await db.rpc('prog_schedule');if(!q.error){all=all.concat(sched(q.data||[]));all.sort(function(a,b){return(a.stage=='done')-(b.stage=='done')||String(b.updated_at).localeCompare(String(a.updated_at))});render()}
+ var q=await db.rpc('prog_schedule');if(q.error&&location.search.indexOf('debug')>-1)$('list').insertAdjacentHTML('afterend','<div class="s" style="color:#fca5a5">일정 연결 오류: '+esc(q.error.message)+'</div>');if(!q.error){all=all.concat(sched(q.data||[]));all.sort(function(a,b){return(a.stage=='done')-(b.stage=='done')||String(b.updated_at).localeCompare(String(a.updated_at))});render()}
  var c=new URLSearchParams(location.search).get('c');if(c){$('code').value=c;look()}}
 async function look(){var c=$('code').value.trim();$('det').innerHTML='';
  if(!/^[A-Za-z0-9]{8}$/.test(c)){kw=c.toLowerCase();render();return}
