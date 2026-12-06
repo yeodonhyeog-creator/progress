@@ -87,9 +87,9 @@ function render(){
   return'<button class="'+(flt==x[0]?'on':'')+'" onclick="flt=\''+x[0]+'\';render()">'+x[1]+' '+n+'</button>'}).join('');
  $('cats').innerHTML=['전체','제작','A/S','불편사항'].map(function(c){return'<button class="'+(cat==c?'on':'')+'" onclick="cat=\''+c+'\';render()">'+c+' '+all.filter(function(i){return c=='전체'||kind(i.title)==c}).length+'</button>'}).join('');
  var l=all.filter(function(i){return(cat=='전체'||kind(i.title)==cat)&&(flt=='all'||mt(i,flt))&&(i.title+' '+i.company_masked).toLowerCase().indexOf(kw)>-1});
- $('list').innerHTML=l.length?'<table><tr><th>번호</th><th>회사명</th><th>제목</th><th>작업 현황</th><th>예상 출고 일시</th></tr>'+l.map(function(it,n){
-  var h='<tr class="r" onclick="row(\''+it.id+'\')"><td>'+(l.length-n)+'</td><td>'+esc(it.company_masked||'')+'</td><td>'+esc(it.title)+(it.video_url?' ▶':'')+'</td><td>'+(it.lbl||lab(it.title,idx(it.stage)))+(it.stage=='doing'?' '+it.percent+'%':'')+'</td><td>'+esc((it.ship_at||'-').replace('T',' '))+'</td></tr>';
-  if(open_==it.id)h+='<tr><td colspan="5">'+steps(it)+'<div class="s">갱신 '+day(it.updated_at)+'</div>'+vidBtn(it.id,it.video_url)+'</td></tr>';
+ $('list').innerHTML=l.length?'<table><tr><th>번호</th><th>날짜</th><th>회사명</th><th>제목</th><th>작업 현황</th><th>예상 출고 일시</th></tr>'+l.map(function(it,n){
+  var h='<tr class="r" onclick="row(\''+it.id+'\')"><td>'+(l.length-n)+'</td><td>'+esc(dd(it.updated_at))+'</td><td>'+esc(it.company_masked||'')+'</td><td>'+esc(it.title)+(it.video_url?' ▶':'')+'</td><td>'+(it.lbl||lab(it.title,idx(it.stage)))+(it.stage=='doing'?' '+it.percent+'%':'')+'</td><td>'+esc((it.ship_at||'-').replace('T',' '))+'</td></tr>';
+  if(open_==it.id)h+='<tr><td colspan="6">'+steps(it)+'<div class="s">갱신 '+day(it.updated_at)+'</div>'+vidBtn(it.id,it.video_url)+'</td></tr>';
   return h}).join('')+'</table>':'<div class="card">검색 결과가 없습니다. 본인 진행 기록이 없으면 <a href="tel:01026623322">010-2662-3322</a> (<a href="sms:01026623322">문자 보내기</a>)로 문자 남겨 주세요. 바로 답변 드리겠습니다.</div>'}
 /* 자동 표시용 익명 이름 (같은 일정은 항상 같은 이름) */
 var CO=['식당','공방','사무실','아파트','주방','푸드','식품','마트','농장','산업','이 회사'],PR=['교반기','혼합기','자동화기계','세척기 충진라인','배합탱크','이송컨베이어','반죽기','건조기','포장 라인','스테인리스 작업대','호퍼','후드·덕트','싱크대','이송 펌프 라인'];
@@ -99,6 +99,7 @@ function mt(i,f){return f=='intake'?!!i.lbl:i.stage==f&&!(f=='wait'&&i.lbl)}
 function sched(a){var today=day(new Date());return a.map(function(x){var g=gen(x.sid),co=x.company||g.company,pr=x.product||g.product,st=x.stage,lb='';
  if(!st){if(x.kind=='quotecal')st='quote';else if(x.ship&&x.ship.slice(0,10)<today)st='done';else{st='wait';lb='접수'}}
  return{id:'s_'+x.sid,title:pr,company_masked:co,stage:st,percent:x.percent||0,ship_at:x.ship||'',video_url:'',updated_at:x.recv,lbl:lb}})}
+function dd(t){return/^\d{4}-\d\d-\d\d$/.test(t||'')?t:day(t)}
 function row(id){open_=open_==id?'':id;render()}
 async function init(){
  var s=await db.from('prog_settings').select('*');(s.data||[]).forEach(function(r){cfg[r.k]=r.v});
