@@ -174,7 +174,7 @@ async function stSave(id){var s=$('ss_'+id).value,pc=Math.max(0,Math.min(100,par
  if(r.error){m.textContent=/password|비밀번호/i.test(r.error.message||'')?'비밀번호가 맞지 않습니다.':'저장하지 못했습니다. (서버 설정 확인)';return}
  ADM=p;if(s)ST2[id]={stage:s,percent:pc,lbl:lb};else delete ST2[id];render()}
 function stApply(){all.forEach(function(i){if(!i._o)i._o={stage:i.stage,percent:i.percent,lbl:i.lbl};var o=ST2[i.id];
- if(o){i.stage=o.stage;i.percent=o.percent||0;i.lbl='';i.xlbl=o.lbl||''}else{i.stage=i._o.stage;i.percent=i._o.percent;i.lbl=i._o.lbl;i.xlbl=''}})}
+ if(o){i.stage=o.stage;i.percent=o.percent||0;i.lbl='';i.xlbl=o.lbl||''}else{i.stage=i._o.stage;i.percent=i._o.percent;i.lbl=i._o.lbl;i.xlbl='';if(i.video_url){i.stage='done';i.percent=100;i.lbl=''}}})}
 function bgToggle(){BG.off=!BG.off;var b=$('bgtb');
  if(BG.off){clearTimeout(BG.timer);try{BG.pl&&BG.pl.pauseVideo()}catch(x){};$('bgo').innerHTML='';$('bgv').style.display='none';b.textContent='켜기'}
  else{b.textContent='끄기';$('bgv').style.display='block';bgSize();BG.cur='';bgNext()}}
@@ -210,7 +210,7 @@ function tv(id,u){var el=$('v_'+id);if(el.innerHTML){el.innerHTML='';return}
  '<p><a href="'+esc(it.video_url)+'" target="_blank" rel="noopener">🔗 영상/블로그 새 창으로 열기</a><br><span class="s">'+wm()+'</span></p>'+cb}
 function stats(){var n=all.length,d=all.filter(function(i){return i.stage=='doing'}).length,f=all.filter(function(i){return i.stage=='done'}).length;
  $('kp').innerHTML='<div><b>'+n+'</b><span>전체 등록</span></div><div><b>'+d+'</b><span>제작 진행중</span></div><div><b>'+f+'</b><span>출고 완료</span></div>'}
-function render(){stApply();all.forEach(function(i){if(VM2[i.id]!==undefined)i.video_url=VM2[i.id]});bgSet();stats();
+function render(){all.forEach(function(i){if(VM2[i.id]!==undefined)i.video_url=VM2[i.id]});stApply();bgSet();stats();
  $('chips').innerHTML=[['all','전체']].concat([['intake','접수']],ST).map(function(x){var n=x[0]=='all'?all.length:all.filter(function(i){return mt(i,x[0])}).length;
   return'<button class="'+(flt==x[0]?'on':'')+'" onclick="flt=\''+x[0]+'\';pg=1;render()">'+x[1]+' '+n+'</button>'}).join('');
  $('cats').innerHTML=['전체','제작','A/S','불편사항'].map(function(c){return'<button class="'+(cat==c?'on':'')+'" onclick="cat=\''+c+'\';pg=1;render()">'+c+' '+all.filter(function(i){return c=='전체'||kind(i.title)==c}).length+'</button>'}).join('');
@@ -264,7 +264,7 @@ async function look(){var c=$('code').value.trim();$('det').innerHTML='';
  $('det').innerHTML='조회 중…';
  var r=await db.rpc('prog_lookup',{code:c}),d=r.data;
  if(!d){$('det').innerHTML='';kw=c.toLowerCase();pg=1;render();return}
- kw='';render();mine=d.video_url||'';
+ kw='';render();mine=d.video_url||'';if(d.video_url){d.stage='done';d.percent=100}
  var x=d.detail||{},it=(x.items||[]).map(function(i){return'<li>'+esc(i.name)+' '+esc(i.spec||'')+' × '+esc(i.qty||'')+esc(i.unit||'')+'</li>'}).join('');
  var lg=(x.log||[]).slice().reverse().map(function(g){return'<div><b>'+lab(d.title,idx(g.s))+(g.s=='doing'?' '+g.p+'%':'')+'</b> <span class="s">'+(g.t?new Date(g.t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'')+'</span></div>'}).join('');
  $('det').innerHTML='<hr><div class="t">'+esc(d.title)+'</div><div class="s">'+esc(d.company_masked||'')+'</div>'+steps(d)+
