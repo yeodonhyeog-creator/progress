@@ -42,7 +42,7 @@ button{cursor:pointer;border:1px solid #cbd5e1;border-radius:6px;padding:7px 11p
   <div id="i_list" style="max-height:360px;overflow:auto"></div>
   <div id="i_act" class="row" style="display:none"><button onclick="impAll(true)">전체선택</button><button onclick="impAll(false)">선택해제</button><button class="g" onclick="impGo()">선택 항목 게시판에 등록</button></div></div>
 
- <div class="box"><h2>🎲 일정관리 자동 표시 목록 <span class="s">(게시판에 자동으로 나오는 접수·견적 일정 · 비워두면 자동 이름/현황 · 이름·현황·출고일 직접 변경 가능)</span></h2><div class="row"><button class="g" onclick="regSync()">📍 일정관리에서 지역·품목 가져오기</button><select id="rg_lv"><option value="dong">지역: 읍·면·동까지 (경북 성주군 성주읍)</option><option value="si">지역: 시·군까지 (경북 성주군)</option><option value="do">지역: 시·도만 (경북)</option></select><select id="rg_co"><option value="rand">회사명: 자동 가명</option><option value="mask">회사명: 앞 2글자+## 가림</option></select><span id="rg_msg" class="s"></span></div><div id="sc_list" class="s">불러오는 중…</div></div>
+ <div class="box"><h2>🎲 일정관리 자동 표시 목록 <span class="s">(게시판에 자동으로 나오는 접수·견적 일정 · 비워두면 자동 이름/현황 · 이름·현황·출고일 직접 변경 가능)</span></h2><div class="row"><button class="g" onclick="regSync()">📍 일정관리에서 지역·품목 가져오기</button><select id="rg_lv"><option value="dong">지역: 읍·면·동까지 (경북 성주군 성주읍)</option><option value="si">지역: 시·군까지 (경북 성주군)</option><option value="do">지역: 시·도만 (경북)</option></select><select id="rg_co"><option value="rand">회사명: 자동 가명</option><option value="mask">회사명: 가림 규칙(3자 이하 첫 글자 · 4~5자 1·3번째 · 6자 이상 앞 2자만)</option></select><span id="rg_msg" class="s"></span></div><div id="sc_list" class="s">불러오는 중…</div></div>
 
  <div class="row"><b>등록 목록</b> <span id="cnt" class="s"></span> <input id="q" placeholder="검색" oninput="draw()" style="margin-left:auto"></div>
 <div id="list"></div>
@@ -59,7 +59,7 @@ var db=supabase.createClient(URL_,KEY),rows=[],fid='';
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function say(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(say.t);say.t=setTimeout(function(){e.style.display='none'},2200)}
-function mName(s){return(s||'').trim()||'○○'}
+function mName(s){return mask(s)}
 function kt(t){return t?new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):''}
 function pv(){$('a_pv').textContent=$('a_kind').value+mName($('a_co').value)+' '+($('a_prod').value||'제품')}
 function showErr(id,m){$(id).textContent=m}
@@ -111,7 +111,7 @@ async function del(id){if(!confirm('이 항목을 삭제할까요? (복구 불�
 async function saveCfg(){var r=await db.from('prog_settings').upsert(['tech','prog','make','mail'].map(function(k){return{k:k,v:$('c_'+k).value}}));say(r.error?'⚠️ '+r.error.message:'✅ 저장되었습니다')}
 /* ---------- 일정관리 가져오기 ---------- */
 var imp={cols:[],data:[]};
-function mask(s){s=(s||'').trim();if(!s)return'○○';if(s.indexOf('##')>-1)return s;var a=Array.from(s);return a.length<=2?a[0]+'#':a.slice(0,2).join('')+'##'}
+function mask(s){s=(s||'').trim();if(!s)return'○○';if(s.indexOf('##')>-1||s.indexOf('*')>-1)return s;var a=Array.from(s.replace(/\s+/g,'')),n=a.length;if(n<=1)return s;if(n<=3){a[0]='*';return a.join('')}if(n<=5){a[0]='*';a[2]='*';return a.join('')}return a.slice(0,2).join('')+'*'.repeat(n-2)}
 function stg(s){s=String(s||'');if(/출고대기|출고예정/.test(s))return'ready';if(/완료|납품|출고/.test(s)&&!/대기/.test(s))return'done';if(/테스트|검수/.test(s))return'test';if(/진행|제작|가공/.test(s))return'doing';if(/대기|접수/.test(s))return'wait';return'quote'}
 function dt(v){var m=/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/.exec(String(v||''));return m?m[1]+'T'+(m[2]||'00:00'):''}
 function guess(keys){for(var k=0;k<keys.length;k++)for(var i=0;i<imp.cols.length;i++)if(imp.cols[i].toLowerCase().indexOf(keys[k])>-1)return imp.cols[i];return''}
@@ -176,38 +176,39 @@ var GP=[['식당',['스텐 식깡','이동식 식깡','무용접 식깡','스텐
 ['이 회사',['스텐 식깡','스텐 위생용기','스텐 거름망','교반기','분말 혼합기','액상 충진기','컨베이어','스텐 구조물','자동화 기계']]];
 function hs(s){var h=2166136261;s=String(s);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function gen(sid){var h=hs(sid),g=GP[(h>>>3)%GP.length];return{company:'###'.slice(0,2+h%2)+g[0],product:g[1][(h>>>7)%g[1].length]}}
-var SC=[];
-async function schedLoad(){var r=await db.rpc('prog_schedule_admin');if(r.error){$('sc_list').innerHTML='<span class="r">'+esc(r.error.message)+' (supabase_schedule.sql 실행 확인)</span>';return}SC=r.data||[];schedDraw()}
+var SC=[],VM={};
+async function schedLoad(){var r=await db.rpc('prog_schedule_admin');if(r.error){$('sc_list').innerHTML='<span class="r">'+esc(r.error.message)+' (supabase_schedule.sql 실행 확인)</span>';return}SC=r.data||[];try{var v=await db.rpc('prog_video_map');VM=v.data||{}}catch(e){VM={}}schedDraw()}
 function schedDraw(){$('sc_list').innerHTML=SC.map(function(x,i){var g=gen(x.sid);
  return'<div class="card '+(x.hidden?'hid':'')+'"><div class="row"><span class="s">'+(x.kind=='quotecal'?'견적서':'접수')+' · '+esc(x.recv||'')+'</span>'+
  '<input id="sc_co_'+i+'" value="'+esc(x.company||'')+'" placeholder="'+esc(g.company)+'" style="width:130px"><input id="sc_pr_'+i+'" value="'+esc(x.product||'')+'" placeholder="'+esc(g.product)+'" style="width:130px">'+
  '<select id="sc_st_'+i+'"><option value="">현황 자동</option>'+ST.map(function(s,k){return'<option value="'+s[0]+'"'+(x.stage==s[0]?' selected':'')+'>'+ST[k][1]+'</option>'}).join('')+'</select>'+
  '<input id="sc_pc_'+i+'" type="number" min="0" max="100" value="'+(x.percent==null?'':x.percent)+'" placeholder="%" style="width:60px">'+
  '<input id="sc_rg_'+i+'" value="'+esc(x.region||'')+'" placeholder="지역" style="width:110px"><input id="sc_sh_'+i+'" type="datetime-local" value="'+esc(x.oship||x.ship||'')+'">'+
- '<label class="s"><input type="checkbox" id="sc_hd_'+i+'" '+(x.hidden?'checked':'')+'>숨김</label><button onclick="schedSave('+i+')">저장</button></div><div class="row"><input id="sc_mm_'+i+'" value="'+esc(x.note||'')+'" placeholder="공개 메모" style="flex:1;min-width:160px"><textarea id="sc_it_'+i+'" placeholder="품목 (한 줄에 하나)" style="min-height:40px;flex:2;min-width:200px">'+esc(x.items||'')+'</textarea></div></div>'}).join('')||'자동으로 표시될 접수·견적 일정이 없습니다.'}
+ '<label class="s"><input type="checkbox" id="sc_hd_'+i+'" '+(x.hidden?'checked':'')+'>숨김</label><button onclick="schedSave('+i+')">저장</button></div><div class="row"><input id="sc_mm_'+i+'" value="'+esc(x.note||'')+'" placeholder="공개 메모" style="flex:1;min-width:160px"><textarea id="sc_it_'+i+'" placeholder="품목 (한 줄에 하나)" style="min-height:40px;flex:2;min-width:200px">'+esc(x.items||'')+'</textarea></div><div class="row"><input id="sc_vd_'+i+'" value="'+esc(VM[x.sid]||'')+'" placeholder="영상/블로그 링크 (유튜브·네이버TV·카카오TV)" style="flex:1;min-width:220px"></div></div>'}).join('')||'자동으로 표시될 접수·견적 일정이 없습니다.'}
 var SD={'경상북도':'경북','경상남도':'경남','전라북도':'전북','전북특별자치도':'전북','전라남도':'전남','충청북도':'충북','충청남도':'충남','서울특별시':'서울','부산광역시':'부산','대구광역시':'대구','인천광역시':'인천','광주광역시':'광주','대전광역시':'대전','울산광역시':'울산','세종특별자치시':'세종','경기도':'경기','강원특별자치도':'강원','강원도':'강원','제주특별자치도':'제주'};
 function regionOf(ad,lv){var t=String(ad||'').replace(/^\(\d+\)\s*/,'').trim().split(/\s+/),d=SD[t[0]]||(Object.keys(SD).some(function(k){return SD[k]==t[0]})?t[0]:'');if(!d)return'';
  if(lv=='do'||!t[1]||!/[시군구]$/.test(t[1]))return d;var r=d+' '+t[1];
  if(lv=='dong'){var u=t[2]&&/^[가-힣0-9]+(읍|면|동|리)$/.test(t[2])?t[2]:(t[2]&&/구$/.test(t[2])&&t[3]&&/(읍|면|동)$/.test(t[3])?t[2]+' '+t[3]:'');if(u)r+=' '+u}return r}
 function noteOf(t){var m=/메모:\s*([\s\S]*?)(?:\n(?:주소|연락처):|$)/.exec(t);if(!m)return'';return m[1].split('\n').map(function(x){return x.trim()}).filter(Boolean).join(' · ').replace(/\d{2,3}[-.\s]?\d{3,4}[-.\s]?\d{4}/g,'○○').slice(0,100)}
+async function setTels(a){var r=await db.rpc('prog_set_tel_many',{p_rows:a});if(r.error){say('⚠️ 전화번호 저장 실패: '+r.error.message+' (supabase_phone_lookup.sql 실행 확인)');return false}return true}
 async function regSync(){var pw=prompt('일정관리 내용 열람 비밀번호를 입력하세요 (저장되지 않습니다)');if(!pw)return;$('rg_msg').textContent='읽는 중...';
  var r=await db.from('shared_schedule').select('id,title,memo,type').in('type',['intake','quotecal']).limit(1000);if(r.error){$('rg_msg').textContent='⚠️ '+r.error.message;return}
- var key=await lockKey(pw),lv=$('rg_lv').value,cm=$('rg_co').value,ex={},out=[],bad=0;SC.forEach(function(x){ex[x.sid]=x});
+ var key=await lockKey(pw),lv=$('rg_lv').value,cm=$('rg_co').value,ex={},out=[],tels=[],bad=0;SC.forEach(function(x){ex[x.sid]=x});
  for(var i=0;i<r.data.length;i++){var e=r.data[i],m=/\[\[LOCK:([A-Za-z0-9+\/=]+)\]\]/.exec(e.memo||'');if(!m||(e.type=='intake'&&/출고/.test(e.title)))continue;
   var t=await unlock(m[1],key);if(t===null){bad++;continue}
-  var old=ex[e.id]||{},o;
+  var old=ex[e.id]||{},o,tl=lineOf(t,'연락처');if(tl&&tl.replace(/\D/g,'').length>=9)tels.push({kind:'sched',ref:e.id,tel:tl});
   if(e.type=='quotecal'){var it=lineOf(t,'품목');o={sid:e.id,ref:lineOf(t,'견적번호')||null,product:old.product||lineOf(t,'거래처')||null,items:it?it.split(', ').join('\n'):null,company:old.company||null,region:old.region||null,note:old.note||null}}
   else{var p=lineOf(t,'접수').split(' - '),co=p[0]||'',rest=p.slice(1).join(' - '),qm=/\s*\((\d+)개\)\s*$/.exec(rest),pr=rest.replace(/\s*\(\d+개\)\s*$/,'').trim();
    o={sid:e.id,ref:null,product:old.product||pr||null,items:pr?pr+(qm?' × '+qm[1]:''):null,company:old.company||(cm=='mask'&&co?mask(co):null),region:regionOf(lineOf(t,'주소'),lv)||old.region||null,note:old.note||noteOf(t)||null}}
   out.push(o)}
  if(!out.length){$('rg_msg').textContent=bad?'⚠️ 비밀번호가 맞지 않습니다.':'가져올 내용이 없습니다.';return}
  var pv=out.slice(0,4).map(function(o){return'· '+(o.company||'(가명)')+' / '+(o.product||'-')+' / '+(o.region||'-')}).join('\n');
- if(!confirm(out.length+'건의 품목·지역·메모를 게시판에 공개합니다.\n\n'+pv+'\n\n계속할까요?'))return;
+ if(!confirm(out.length+'건의 품목·지역·메모를 게시판에 공개합니다.\n\n'+pv+(tels.length?'\n\n전화번호 '+tels.length+'건은 해시로만 저장되며 게시판에 공개되지 않습니다.':'')+'\n\n계속할까요?'))return;
  var w=await db.from('prog_sched_over').upsert(out);if(w.error){$('rg_msg').textContent='⚠️ '+w.error.message;return}
- $('rg_msg').textContent='✅ '+out.length+'건 저장'+(bad?' (열람 불가 '+bad+'건 제외)':'');schedLoad()}
+ var tn=0;if(tels.length&&await setTels(tels))tn=tels.length;$('rg_msg').textContent='✅ '+out.length+'건 저장'+(tn?' · 전화 '+tn+'건':'')+(bad?' (열람 불가 '+bad+'건 제외)':'');schedLoad()}
 async function schedSave(i){var x=SC[i],pc=$('sc_pc_'+i).value,sh=$('sc_sh_'+i).value;
  var r=await db.from('prog_sched_over').upsert({sid:x.sid,company:$('sc_co_'+i).value.trim()||null,product:$('sc_pr_'+i).value.trim()||null,stage:$('sc_st_'+i).value||null,percent:pc===''?null:+pc,ship:(sh&&sh!==(x.ship||''))?sh:null,hidden:$('sc_hd_'+i).checked,region:$('sc_rg_'+i).value.trim()||null,note:$('sc_mm_'+i).value.trim()||null,items:$('sc_it_'+i).value.trim()||null});
- if(r.error)return say('⚠️ '+r.error.message);say('✅ 저장되었습니다');schedLoad()}
+ if(r.error)return say('⚠️ '+r.error.message);var vu=$('sc_vd_'+i).value.trim();if(vu!==(VM[x.sid]||'')){var vr=await db.rpc('prog_set_video',{p_ref:x.sid,p_url:vu});if(vr.error||vr.data===false)return say('⚠️ 영상 링크 저장 실패 (http로 시작하는 주소만 가능 · supabase_video_link.sql 실행 확인)')}say('✅ 저장되었습니다');schedLoad()}
 try{$('i_tbl').value=localStorage.getItem('adm_imp')||''}catch(x){}
 try{$('em').value=localStorage.getItem('adm_em')||''}catch(x){}
 isAdm().then(function(ok){if(ok)start()});

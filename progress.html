@@ -94,9 +94,11 @@ table{background:#f8fafc;box-shadow:0 10px 28px #0006}th{background:#12365a;colo
 <circle cx="468" cy="92" r="5" fill="#ff9d2e" class="led"/>
 <g stroke="#6fd3ff" fill="none" opacity=".6"><path d="M330 40H420L440 20H520"/><circle cx="520" cy="20" r="3" fill="#6fd3ff"/><path d="M60 200H110L130 180"/><circle cx="60" cy="200" r="3" fill="#6fd3ff"/></g>
 </svg><div class="ht"><span class="tag">SMART FACTORY · 주방설비 · 산업기계</span><h1>이진주방산업</h1><p>설계부터 출고까지, 제작 진행 상황을 실시간으로 공개합니다</p><div class="kp" id="kp"></div><p><a class="blog" href="https://blog.naver.com/fb1234/224146252228" target="_blank" rel="noopener">회사 블로그 보기</a></p></div></header><div class="bar" id="ct"></div>
-<div class="flow" style="margin-top:10px" aria-label="제작 진행 단계"><span>견적완료</span><i>›</i><span>진행대기</span><i>›</i><span>진행중</span><i>›</i><span>테스트중</span><i>›</i><span>출고대기</span><i>›</i><span class="e">완료</span><em>모든 단계가 이 게시판에 투명하게 공개됩니다</em></div>
+<div class="flow" style="margin-top:10px" aria-label="제작 진행 단계"><span>견적완료</span><i>›</i><span>진행대기</span><i>›</i><span>진행중</span><i>›</i><span>테스트중</span><i>›</i><span>출고대기</span><i>›</i><span class="e">완료</span><em>내 진행 상황을 전화번호로 확인하세요</em></div>
 <p class="s">접속하시면 접속 IP 주소가 기록됩니다.</p>
-<div class="box"><b>검색</b> <span class="s">회사명·제품명 또는 부여받은 진행번호 8자리</span><br><br>
+<div class="box"><b>📞 내 진행 상황 확인</b> <span class="s">견적·접수 때 알려 주신 연락처 전체를 입력하세요 (진행 단계·진행률·출고 예정일만 보입니다)</span><br><br>
+<input id="tel" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="010-0000-0000" style="width:220px" onkeydown="if(event.key=='Enter')telLook()"> <button onclick="telLook()">조회</button><div id="telres" style="margin-top:10px"></div></div>
+<div class="box"><b>검색</b> <span class="s">제품명·지역 또는 부여받은 진행번호 8자리</span><br><br>
 <input id="code" placeholder="검색어 또는 진행번호" style="width:220px" onkeydown="if(event.key=='Enter')look()"> <button onclick="look()">검색</button>
 <div id="det"></div></div>
 
@@ -136,7 +138,7 @@ function render(){stats();
  $('chips').innerHTML=[['all','전체']].concat([['intake','접수']],ST).map(function(x){var n=x[0]=='all'?all.length:all.filter(function(i){return mt(i,x[0])}).length;
   return'<button class="'+(flt==x[0]?'on':'')+'" onclick="flt=\''+x[0]+'\';pg=1;render()">'+x[1]+' '+n+'</button>'}).join('');
  $('cats').innerHTML=['전체','제작','A/S','불편사항'].map(function(c){return'<button class="'+(cat==c?'on':'')+'" onclick="cat=\''+c+'\';pg=1;render()">'+c+' '+all.filter(function(i){return c=='전체'||kind(i.title)==c}).length+'</button>'}).join('');
- var l=all.filter(function(i){return(cat=='전체'||kind(i.title)==cat)&&(flt=='all'||mt(i,flt))&&(i.title+' '+i.company_masked+' '+(i.region||'')).toLowerCase().indexOf(kw)>-1});
+ var l=all.filter(function(i){return(cat=='전체'||kind(i.title)==cat)&&(flt=='all'||mt(i,flt))&&(i.title+' '+(i.region||'')).toLowerCase().indexOf(kw)>-1});
  var tp=Math.max(1,Math.ceil(l.length/PS));if(pg>tp)pg=tp;var off=(pg-1)*PS,full=l;l=l.slice(off,off+PS);
  $('list').innerHTML=full.length?'<table><tr><th>번호</th><th>날짜</th><th>지역</th><th>회사명</th><th>제목</th><th>작업 현황</th><th>예상 출고 일시</th></tr>'+l.map(function(it,n){
   var h='<tr class="r" onclick="row(\''+it.id+'\')"><td>'+(full.length-off-n)+'</td><td>'+esc(dd(it.updated_at))+'</td><td>'+esc(it.region||'-')+'</td><td>'+esc(it.company_masked||'')+'</td><td>'+esc(it.title)+(it.video_url?' ▶':'')+'</td><td>'+(it.lbl||lab(it.title,idx(it.stage)))+(it.stage=='doing'?' '+it.percent+'%':'')+'</td><td>'+esc((it.ship_at||'-').replace('T',' '))+'</td></tr>';
@@ -165,7 +167,7 @@ function gen(sid){var h=hs(sid),g=GP[(h>>>3)%GP.length];return{company:'###'.sli
 function mt(i,f){return f=='intake'?!!i.lbl:i.stage==f&&!(f=='wait'&&i.lbl)}
 function sched(a){var today=day(new Date());return a.map(function(x){var g=gen(x.sid),co=x.company||g.company,pr=x.product||g.product,st=x.stage,lb='';
  if(!st){var rd=new Date(String(x.recv||'').slice(0,10)),ex=/충진기/.test((x.product||'')+' '+(x.items||'')),lim=new Date(rd);if(ex)lim.setMonth(lim.getMonth()+5);else lim.setDate(lim.getDate()+21);if(!isNaN(rd)&&new Date(today)>=lim)st='done';else if(x.kind=='quotecal')st='quote';else if(x.ship&&x.ship.slice(0,10)<today)st='done';else{st='wait';lb='접수'}}
- return{id:'s_'+x.sid,title:pr,company_masked:co,stage:st,percent:x.percent||0,ship_at:x.ship||'',video_url:'',updated_at:x.recv,lbl:lb,region:x.region||'',items:x.items||'',ref:x.ref||'',note:x.note||''}})}
+ return{id:'s_'+x.sid,title:pr,company_masked:co,stage:st,percent:x.percent||0,ship_at:x.ship||'',video_url:(window.VM||{})[x.sid]||'',updated_at:x.recv,lbl:lb,region:x.region||'',items:x.items||'',ref:x.ref||'',note:x.note||''}})}
 function dd(t){return/^\d{4}-\d\d-\d\d$/.test(t||'')?t:day(t)}
 function det(it){var h='';if(it.ref)h+='<div class="s">견적번호 '+esc(it.ref)+'</div>';if(it.items)h+='<ul>'+it.items.split('\n').map(function(i){return'<li>'+esc(i)+'</li>'}).join('')+'</ul>';if(it.note)h+='<p>📝 '+esc(it.note)+'</p>';return h}
 function row(id){open_=open_==id?'':id;render()}
@@ -176,6 +178,7 @@ async function init(){
  db.rpc('prog_visit',{p_page:'게시판'}).then(function(){});
  var r=await db.rpc('prog_list');if(r.error){$('list').textContent='불러오지 못했습니다. (서버 설정 확인)';return}
  all=r.data||[];render();
+ try{var vm=await db.rpc('prog_video_map');window.VM=vm.data||{}}catch(e){window.VM={}}
  var q=await db.rpc('prog_schedule');if(q.error&&location.search.indexOf('debug')>-1)$('list').insertAdjacentHTML('afterend','<div class="s" style="color:#fca5a5">일정 연결 오류: '+esc(q.error.message)+'</div>');if(!q.error){all=all.concat(sched(q.data||[]));all.sort(function(a,b){return(a.stage=='done')-(b.stage=='done')||String(b.updated_at).localeCompare(String(a.updated_at))});render()}
  var c=new URLSearchParams(location.search).get('c');if(c){$('code').value=c;look()}}
 async function look(){var c=$('code').value.trim();$('det').innerHTML='';
@@ -189,7 +192,20 @@ async function look(){var c=$('code').value.trim();$('det').innerHTML='';
  $('det').innerHTML='<hr><div class="t">'+esc(d.title)+'</div><div class="s">'+esc(d.company_masked||'')+'</div>'+steps(d)+
  '<p class="s">제작 시작 '+esc((x.makeAt||'-').replace('T',' '))+' · 출고 예정 '+esc((x.shipAt||'-').replace('T',' '))+'</p>'+(it?'<ul>'+it+'</ul>':'')+
  (x.memo?'<p>📝 '+esc(x.memo)+'</p>':'')+'<div class="tl">'+lg+'</div>'+(d.video_url?'<button style="background:#7c3aed" onclick="tv(\'my\',mine)">▶ 영상 보기</button><div id="v_my"></div>':'')}
-init();
+async function telLook(){var t=$('tel').value.trim(),o=$('telres'),ph=esc(cfg.prog||'010-2662-3322');
+ if(t.replace(/\D/g,'').length<9){o.innerHTML='<div class="s">전화번호 전체를 입력해 주세요. (뒷자리만으로는 조회되지 않습니다)</div>';return}
+ o.innerHTML='<div class="s">조회 중…</div>';
+ try{await _initP}catch(e){}
+ var r=await db.rpc('prog_lookup_tel',{p_tel:t});
+ if(r.error){o.innerHTML='<div class="s">조회하지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';return}
+ var d=r.data||{};
+ if(d.status=='blocked'){o.innerHTML='<div class="s">조회 시도가 많아 잠시 막혔습니다. 15분 뒤에 다시 시도하시거나 '+ph+'로 문의해 주세요.</div>';return}
+ if(d.status=='format'){o.innerHTML='<div class="s">전화번호 형식이 올바르지 않습니다.</div>';return}
+ var ids=(d.ids||[]).map(String),l=all.filter(function(x){return ids.indexOf(String(x.id))>-1});
+ if(d.status!='ok'||!l.length){o.innerHTML='<div class="s">일치하는 진행 건이 없습니다. 접수 때 알려 주신 번호가 맞는지 확인해 주세요. 문의 '+ph+'</div>';return}
+ o.innerHTML=l.map(function(it){return'<div class="card"><div class="s">'+(String(it.id).indexOf('s_')==0?'접수 ':'갱신 ')+esc(dd(it.updated_at))+'</div>'+steps(it)+'<p class="s">출고 예정 '+esc((it.ship_at||'-').replace('T',' '))+'</p></div>'}).join('');
+ $('tel').value=''}
+var _initP=init();
 </script><style>
 /* ===== 문의 채팅: 스마트팩토리 · 청사진 · 용접 불꽃 ===== */
 #iq_btn,#iq_pn{--nv:#081a2e;--nv2:#0c2540;--cy:#6fd3ff;--sp:#ff9d2e;--tx:#e8f6ff;--mu:#9fc3e0;font-family:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif}
