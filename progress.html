@@ -173,8 +173,18 @@ async function stSave(id){var s=$('ss_'+id).value,pc=Math.max(0,Math.min(100,par
  var r=await db.rpc('prog_status_set',{p_id:id,p_stage:s,p_percent:pc,p_lbl:lb,p_pw:p});
  if(r.error){m.textContent=/password|비밀번호/i.test(r.error.message||'')?'비밀번호가 맞지 않습니다.':'저장하지 못했습니다. (서버 설정 확인)';return}
  ADM=p;if(s)ST2[id]={stage:s,percent:pc,lbl:lb};else delete ST2[id];render()}
-function stApply(){all.forEach(function(i){if(!i._o)i._o={stage:i.stage,percent:i.percent,lbl:i.lbl};var o=ST2[i.id];
- if(o){i.stage=o.stage;i.percent=o.percent||0;i.lbl='';i.xlbl=o.lbl||''}else{i.stage=i._o.stage;i.percent=i._o.percent;i.lbl=i._o.lbl;i.xlbl='';if(i.video_url){i.stage='done';i.percent=100;i.lbl=''}}})}
+function kt(t,end){if(!t)return NaN;t=String(t).trim().replace(' ','T');if(/^\d{4}-\d\d-\d\d$/.test(t))t+=end?'T18:00:00+09:00':'T00:00:00+09:00';else if(!/(Z|[+-]\d\d:?\d\d)$/.test(t))t+='+09:00';return new Date(t).getTime()}
+/* 출고일에 맞춘 자동 진행: 접수(갱신)일~출고일 구간 비율로 단계·진행률 계산 */
+function autoSt(i,n){var e=kt(i.ship_at,1),b=kt(i.updated_at);
+ if(isNaN(e)&&i.dflt&&!isNaN(b)){var d=new Date(b);d.setUTCMonth(d.getUTCMonth()+(/충진기/.test((i.title||'')+' '+(i.items||''))?5:1));e=d.getTime()}
+ if(isNaN(e))return null;if(n>=e)return{stage:'done',percent:100};if(isNaN(b)||b>=e)return null;
+ var f=Math.max(0,(n-b)/(e-b)),p=Math.min(99,Math.round(f*100));return{stage:f<.1?'wait':f<.7?'doing':f<.85?'test':'ready',percent:p}}
+function stApply(){var now=Date.now();all.forEach(function(i){i.auto=false;if(!i._o)i._o={stage:i.stage,percent:i.percent,lbl:i.lbl};var o=ST2[i.id];
+ if(o){i.stage=o.stage;i.percent=o.percent||0;i.lbl='';i.xlbl=o.lbl||''}else{i.stage=i._o.stage;i.percent=i._o.percent;i.lbl=i._o.lbl;i.xlbl='';
+   var a=i._o.stage!='quote'?autoSt(i,now):null;
+   if(a){var oi=idx(i._o.stage),ai=idx(a.stage);
+    if(i.dflt?ai>=oi:(ai>oi||(ai==oi&&a.stage!='wait'&&a.percent>(i._o.percent||0)))){i.stage=a.stage;i.percent=a.percent;i.lbl='';i.auto=a.stage!='done'}}
+   if(i.video_url){i.stage='done';i.percent=100;i.lbl='';i.auto=false}}})}
 function bgToggle(){BG.off=!BG.off;var b=$('bgtb');
  if(BG.off){clearTimeout(BG.timer);try{BG.pl&&BG.pl.pauseVideo()}catch(x){};$('bgo').innerHTML='';$('bgv').style.display='none';b.textContent='켜기'}
  else{b.textContent='끄기';$('bgv').style.display='block';bgSize();BG.cur='';bgNext()}}
@@ -201,7 +211,7 @@ function wm(){return'문의 '+PHONE}
 function steps(it){var i=idx(it.stage),h='<div class="steps">';
  ST.forEach(function(x,k){h+='<i class="'+(k<i||it.stage=='done'?'d':k==i?'c':'')+'"></i>'});
  h+='</div><div class="lb">'+ST.map(function(x,k){return k==i?'<b>'+lab(it.title,k)+'</b>':'<span>'+lab(it.title,k)+'</span>'}).join('')+'</div>';
- if(it.stage=='doing')h+='<div class="pb"><div style="width:'+it.percent+'%"></div></div><div class="s">진행률 '+it.percent+'%</div>';
+ if(it.stage=='doing'||it.auto)h+='<div class="pb"><div style="width:'+it.percent+'%"></div></div><div class="s">진행률 '+it.percent+'%</div>';
  return h}
 function tv(id,u){var el=$('v_'+id);if(el.innerHTML){el.innerHTML='';return}
  var it=all.filter(function(x){return x.id==id})[0]||{video_url:u},e=embed(it.video_url);
@@ -217,7 +227,7 @@ function render(){all.forEach(function(i){if(VM2[i.id]!==undefined)i.video_url=V
  var l=all.filter(function(i){return(cat=='전체'||kind(i.title)==cat)&&(flt=='all'||mt(i,flt))&&(i.title+' '+(i.region||'')).toLowerCase().indexOf(kw)>-1});
  var tp=Math.max(1,Math.ceil(l.length/PS));if(pg>tp)pg=tp;var off=(pg-1)*PS,full=l;l=l.slice(off,off+PS);
  $('list').innerHTML=full.length?'<table><tr><th>번호</th><th>날짜</th><th>지역</th><th>회사명</th><th>제목</th><th>작업 현황</th><th>예상 출고 일시</th></tr>'+l.map(function(it,n){
-  var h='<tr class="r" onclick="row(\''+it.id+'\')"><td>'+(full.length-off-n)+'</td><td>'+esc(dd(it.updated_at))+'</td><td>'+esc(it.region||'-')+'</td><td>'+esc(it.company_masked||'')+'</td><td>'+esc(it.title)+(it.video_url?' ▶':'')+'</td><td>'+(it.xlbl?esc(it.xlbl):(it.lbl||lab(it.title,idx(it.stage))))+(it.stage=='doing'?' '+it.percent+'%':'')+'</td><td>'+esc((it.ship_at||'-').replace('T',' '))+'</td></tr>';
+  var h='<tr class="r" onclick="row(\''+it.id+'\')"><td>'+(full.length-off-n)+'</td><td>'+esc(dd(it.updated_at))+'</td><td>'+esc(it.region||'-')+'</td><td>'+esc(it.company_masked||'')+'</td><td>'+esc(it.title)+(it.video_url?' ▶':'')+'</td><td>'+(it.xlbl?esc(it.xlbl):(it.lbl||lab(it.title,idx(it.stage))))+((it.stage=='doing'||it.auto)?' '+it.percent+'%':'')+'</td><td>'+esc((it.ship_at||'-').replace('T',' '))+'</td></tr>';
   if(open_==it.id)h+='<tr><td colspan="7">'+steps(it)+det(it)+'<div class="s">갱신 '+day(it.updated_at)+'</div>'+vidBtn(it.id,it.video_url)+'</td></tr>';
   return h}).join('')+'</table>'+pager(tp):'<div class="card">검색 결과가 없습니다.<br>본인 진행 건이 보이지 않는 경우, 공개·비공개 요청이 없을 시 관리자의 판단에 따라 처리하므로 비공개 상태일 수 있습니다.<br>공개를 원하시면 <a href="tel:01026623322">010-2662-3322</a> 로 전화 또는 문자 등으로 요청해 주세요. (<a href="sms:01026623322">문자 보내기</a>)</div>'}
 function pager(tp){if(tp<2)return'';var h='<div class="chips" style="justify-content:center;margin:14px 0">',s=Math.max(1,pg-3),e=Math.min(tp,pg+3);
@@ -242,8 +252,8 @@ function hs(s){var h=2166136261;s=String(s);for(var i=0;i<s.length;i++){h^=s.cha
 function gen(sid){var h=hs(sid),g=GP[(h>>>3)%GP.length];return{company:'###'.slice(0,2+h%2)+g[0],product:g[1][(h>>>7)%g[1].length]}}
 function mt(i,f){return f=='intake'?!!i.lbl:i.stage==f&&!(f=='wait'&&i.lbl)}
 function sched(a){var today=day(new Date());return a.map(function(x){var g=gen(x.sid),co=x.company||g.company,pr=x.product||g.product,st=x.stage,lb='';
- if(!st){var rd=new Date(String(x.recv||'').slice(0,10)),ex=/충진기/.test((x.product||'')+' '+(x.items||'')),lim=new Date(rd);if(ex)lim.setMonth(lim.getMonth()+5);else lim.setDate(lim.getDate()+21);if(!isNaN(rd)&&new Date(today)>=lim)st='done';else if(x.kind=='quotecal')st='quote';else if(x.ship&&x.ship.slice(0,10)<today)st='done';else{st='wait';lb='접수'}}
- return{id:'s_'+x.sid,title:pr,company_masked:co,stage:st,percent:x.percent||0,ship_at:x.ship||'',video_url:(window.VM||{})[x.sid]||'',updated_at:x.recv,lbl:lb,region:x.region||'',items:x.items||'',ref:x.ref||'',note:x.note||''}})}
+ if(!st){var rd=new Date(String(x.recv||'').slice(0,10)),ex=/충진기/.test((x.product||'')+' '+(x.items||'')),lim=new Date(rd);if(ex)lim.setMonth(lim.getMonth()+5);else lim.setMonth(lim.getMonth()+1);if(!isNaN(rd)&&new Date(today)>=lim)st='done';else if(x.kind=='quotecal')st='quote';else if(x.ship&&x.ship.slice(0,10)<today)st='done';else{st='wait';lb='접수'}}
+ return{dflt:!x.stage&&x.kind!='quotecal'&&!x.ship,id:'s_'+x.sid,title:pr,company_masked:co,stage:st,percent:x.percent||0,ship_at:x.ship||'',video_url:(window.VM||{})[x.sid]||'',updated_at:x.recv,lbl:lb,region:x.region||'',items:x.items||'',ref:x.ref||'',note:x.note||''}})}
 function dd(t){return/^\d{4}-\d\d-\d\d$/.test(t||'')?t:day(t)}
 function det(it){var h='';if(it.ref)h+='<div class="s">견적번호 '+esc(it.ref)+'</div>';if(it.items)h+='<ul>'+it.items.split('\n').map(function(i){return'<li>'+esc(i)+'</li>'}).join('')+'</ul>';if(it.note)h+='<p>📝 '+esc(it.note)+'</p>';return h}
 function row(id){open_=open_==id?'':id;render()}
