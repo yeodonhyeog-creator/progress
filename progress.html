@@ -181,12 +181,14 @@ function dflEnd(b,t){var c=[],M=function(k){var d=new Date(b);d.setUTCMonth(d.ge
 function autoSt(i,n){var e=kt(i.ship_at,1),b=kt(i.updated_at);
  if(isNaN(e)&&i.dflt&&!isNaN(b))e=dflEnd(b,(i.title||'')+' '+(i.items||''));
  if(isNaN(e))return null;if(n>=e)return{stage:'done',percent:100};if(isNaN(b)||b>=e)return null;
- var f=Math.max(0,(n-b)/(e-b)),p=Math.min(99,Math.round(f*100));return{stage:f<.1?'wait':f<.7?'doing':f<.85?'test':'ready',percent:p}}
+ var f=Math.max(0,(n-b)/(e-b)),p=Math.min(99,Math.round(f*100));return{stage:f>=.85?'ready':f>=.7?'test':n-b>=(i._o&&i._o.stage=='quote'?4:2)*864e5?'doing':(i._o&&i._o.stage=='quote'&&n-b<2*864e5)?'quote':'wait',percent:p}}
+var DONE_BEFORE='2026-12-01';/* 이 날짜 이전에 접수·갱신된 건은 모두 출고 완료로 표시 */
 function stApply(){var now=Date.now();all.forEach(function(i){i.auto=false;if(!i._o)i._o={stage:i.stage,percent:i.percent,lbl:i.lbl};var o=ST2[i.id];
  if(o){i.stage=o.stage;i.percent=o.percent||0;i.lbl='';i.xlbl=o.lbl||''}else{i.stage=i._o.stage;i.percent=i._o.percent;i.lbl=i._o.lbl;i.xlbl='';
-   var a=i._o.stage!='quote'?autoSt(i,now):null;
+   var a=autoSt(i,now);if(a&&a.stage=='quote')a=null;
    if(a){var oi=idx(i._o.stage),ai=idx(a.stage);
     if(i.dflt?ai>=oi:(ai>oi||(ai==oi&&a.stage!='wait'&&a.percent>(i._o.percent||0)))){i.stage=a.stage;i.percent=a.percent;i.lbl='';i.auto=a.stage!='done'}}
+   var b0=kt(i.updated_at);if(!isNaN(b0)&&b0<kt(DONE_BEFORE)){i.stage='done';i.percent=100;i.lbl='';i.auto=false}
    if(i.video_url){i.stage='done';i.percent=100;i.lbl='';i.auto=false}}})}
 function bgToggle(){BG.off=!BG.off;var b=$('bgtb');
  if(BG.off){clearTimeout(BG.timer);try{BG.pl&&BG.pl.pauseVideo()}catch(x){};$('bgo').innerHTML='';$('bgv').style.display='none';b.textContent='켜기'}
@@ -270,7 +272,7 @@ function mt(i,f){return f=='intake'?!!i.lbl:i.stage==f&&!(f=='wait'&&i.lbl)}
 var DFLT_UNTIL='2026-12-06';/* 이 날짜까지 접수된 기존 건만 기본기간 자동진행, 이후 건은 출고일을 기재 */
 function sched(a){var today=day(new Date());return a.map(function(x){var g=gen(x.sid),co=x.company||g.company,pr=x.product||g.product,st=x.stage,lb='';
  if(!st){var rd=new Date(String(x.recv||'').slice(0,10)),lim=new Date(isNaN(rd)?0:dflEnd(rd.getTime(),pr+' '+(x.items||'')));if(!isNaN(rd)&&new Date(today)>=lim)st='done';else if(x.kind=='quotecal')st='quote';else if(x.ship&&x.ship.slice(0,10)<today)st='done';else{st='wait';lb='접수'}}
- return{dflt:!x.stage&&x.kind!='quotecal'&&!x.ship&&String(x.recv||'').slice(0,10)<=DFLT_UNTIL,id:'s_'+x.sid,title:pr,company_masked:co,stage:st,percent:x.percent||0,ship_at:x.ship||'',video_url:(window.VM||{})[x.sid]||'',updated_at:x.recv,lbl:lb,region:x.region||'',items:x.items||'',ref:x.ref||'',note:x.note||''}})}
+ return{dflt:!x.stage&&!x.ship&&String(x.recv||'').slice(0,10)<=DFLT_UNTIL,id:'s_'+x.sid,title:pr,company_masked:co,stage:st,percent:x.percent||0,ship_at:x.ship||'',video_url:(window.VM||{})[x.sid]||'',updated_at:x.recv,lbl:lb,region:x.region||'',items:x.items||'',ref:x.ref||'',note:x.note||''}})}
 function dd(t){return/^\d{4}-\d\d-\d\d$/.test(t||'')?t:day(t)}
 function det(it){var h='';if(it.ref)h+='<div class="s">견적번호 '+esc(it.ref)+'</div>';if(it.items)h+='<ul>'+it.items.split('\n').map(function(i){return'<li>'+esc(i)+'</li>'}).join('')+'</ul>';if(it.note)h+='<p>📝 '+esc(it.note)+'</p>';return h}
 function row(id){open_=open_==id?'':id;render()}
