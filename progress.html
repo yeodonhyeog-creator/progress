@@ -131,7 +131,7 @@ function embed(u){var m;u=u||'';
  if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return'https://player.vimeo.com/video/'+m[1];return''}
 var VM2={},ADM='';
 function vidBtn(id,u){var h='';if(u)h+='<button style="margin-top:8px;background:#7c3aed" onclick="tv(\''+id+'\')">▶ 영상 보기</button> ';
- h+='<button style="margin-top:8px;background:#475569;font-size:12px" onclick="admToggle(\''+id+'\')">🔒 영상 링크 등록(관리자)</button><div id="v_'+id+'"></div><div id="a_'+id+'" style="display:none;margin-top:8px"></div>';return h}
+ h+='<button style="margin-top:8px;background:#ff9d2e;color:#1c1000;font-weight:700" onclick="admToggle(\''+id+'\')">🔒 영상 링크 등록(관리자)</button><div id="v_'+id+'"></div><div id="a_'+id+'" style="display:none;margin-top:8px"></div>';return h}
 function admToggle(id){var el=$('a_'+id);if(el.style.display=='block'){el.style.display='none';return}
  var it=all.filter(function(x){return x.id==id})[0]||{};
  el.style.display='block';el.innerHTML='<div class="card" style="padding:10px"><div class="s">유튜브·네이버TV·카카오TV(다음)·비메오 링크를 넣고 저장하세요. 비우고 저장하면 삭제됩니다.</div>'
