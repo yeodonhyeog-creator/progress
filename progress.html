@@ -211,7 +211,7 @@ init();
 <div id="iq_in"><input id="iq_txt" placeholder="문의 내용을 입력하세요" maxlength="1000" onkeydown="if(event.key=='Enter')iqSend()"><button onclick="iqSend()">전송</button></div></div>
 <script>
 (function(){
- var iqdb=supabase.createClient('https://qabrelgdencnuicsxsnk.supabase.co','sb_publishable_E7ncnVoccs3RxcZNO6ywXA_Ii05_l_L',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}),tok,last=0,timer=null,joined=false,dead=false,busy=false,staffSeen=false,telSent='',nudged=false;
+ var iqdb=supabase.createClient('https://qabrelgdencnuicsxsnk.supabase.co','sb_publishable_E7ncnVoccs3RxcZNO6ywXA_Ii05_l_L',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}),tok,last=0,timer=null,joined=false,dead=false,busy=false,staffSeen=false,telSent='',nameSent='',nudged=false;
  try{tok=localStorage.getItem('inq_tok')}catch(e){}
  if(!tok||!/^[A-Za-z0-9]{16,64}$/.test(tok)){var u=crypto.getRandomValues(new Uint8Array(20));tok=Array.from(u).map(function(n){return'abcdefghijkmnpqrstuvwxyz23456789'[n%32]}).join('');try{localStorage.setItem('inq_tok',tok)}catch(e){}}
  try{var sn=localStorage.getItem('inq_name');if(sn)document.getElementById('iq_name').value=sn;var st=localStorage.getItem('inq_tel');if(st)document.getElementById('iq_tel').value=st}catch(e){}
@@ -221,7 +221,7 @@ init();
   var l=L(),near=l.scrollHeight-l.scrollTop-l.clientHeight<80;l.appendChild(d);if(near||!m.staff)l.scrollTop=l.scrollHeight}
  function sys(t){var d=document.createElement('div');d.className='s';d.style.cssText='text-align:center;margin:8px 0';d.textContent=t;L().appendChild(d)}
  function end(){dead=true;clearInterval(timer);document.getElementById('iq_in').style.display='none';document.getElementById('iq_info').style.display='none';sys('대화가 종료되었습니다. 급한 문의는 위의 전화번호로 연락해 주세요.')}
- async function join(){var r=await iqdb.rpc('inq_join',{p_token:tok,p_name:document.getElementById('iq_name').value});
+ async function join(){var nv=document.getElementById('iq_name').value.trim();var r=await iqdb.rpc('inq_join',{p_token:tok,p_name:nv});if(!r.error)nameSent=nv;
   if(r.error){sys('연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'+(location.search.indexOf('debug')>-1?' ['+(r.error.message||r.error.code||'')+']':''));try{console.error('inq_join',r.error)}catch(e){}return false}
   if(r.data&&r.data.kicked){end();return false}joined=true;return true}
  async function poll(){if(busy||dead||!joined)return;busy=true;try{var r=await iqdb.rpc('inq_get',{p_token:tok,p_after:last});
@@ -235,6 +235,7 @@ init();
   try{localStorage.setItem('inq_name',document.getElementById('iq_name').value)}catch(e){}
   try{localStorage.setItem('inq_tel',document.getElementById('iq_tel').value)}catch(e){}
   if(!joined&&!await join())return;t.value='';
+  var nn=document.getElementById('iq_name').value.trim();if(nn&&nn!==nameSent){var jr=await iqdb.rpc('inq_join',{p_token:tok,p_name:nn});if(!jr.error&&jr.data&&jr.data.kicked)return end();if(!jr.error)nameSent=nn}
   var tel=document.getElementById('iq_tel').value.trim();if(tel&&tel!==telSent){var cr=await iqdb.rpc('inq_contact',{p_token:tok,p_contact:tel});if(!cr.error&&cr.data&&cr.data.ok)telSent=tel}
   var r=await iqdb.rpc('inq_send',{p_token:tok,p_body:v});
   if(r.error||!r.data||r.data.error){t.value=v;sys(r.data&&r.data.error=='slow'?'너무 빠르게 보내고 있습니다. 잠시 후 다시 보내 주세요.':'전송하지 못했습니다.');return}
