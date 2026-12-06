@@ -29,11 +29,11 @@ table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}th,td{p
 :root{--navy:#081a2e;--blue:#0b63b6;--cyan:#6fd3ff;--spark:#ff9d2e}
 body{background-color:var(--navy);background-image:linear-gradient(#6fd3ff12 1px,transparent 1px),linear-gradient(90deg,#6fd3ff12 1px,transparent 1px),radial-gradient(ellipse at 80% 0,#17508a 0,transparent 60%);background-size:32px 32px,32px 32px,100% 900px;font-family:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;min-height:100vh}
 .w{max-width:980px}
-.hero{position:relative;overflow:hidden;min-height:250px;display:flex;align-items:flex-end;padding:24px;margin-bottom:12px;border-radius:4px 28px 4px 4px;border-bottom:4px solid var(--spark);background:linear-gradient(90deg,#081a2ef2 25%,#081a2e55),url(bg.jpg) center/cover,linear-gradient(125deg,#0d2b4b,#1b5d92)}
-.hero svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--cyan);stroke-width:1.4;opacity:.55}
-.ht{position:relative;color:#fff}.ht h1{font-family:"Black Han Sans","Malgun Gothic",sans-serif;font-weight:400;font-size:clamp(36px,9vw,70px);line-height:1.1;margin:0;text-shadow:0 3px 18px #000a}.ht p{margin:8px 0 0;color:#cfeaff;font-size:15px}
-.g1{animation:sp 40s linear infinite}.g2{animation:sp 22s linear infinite reverse}@keyframes sp{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.g1,.g2{animation:none}}
+
+
+
+
+
 .bar{background:#0e2a47e6;border:1px solid #6fd3ff44;border-radius:4px;font-size:13px}
 .w>.s{color:#a9c9e4}
 .box,.card{background:linear-gradient(160deg,#fff,#e9eef4);border-radius:4px 18px 4px 4px;box-shadow:0 10px 28px #0006;color:#14253a}
@@ -43,16 +43,64 @@ button{background:var(--blue);border-radius:4px}button:focus-visible,input:focus
 table{background:#f8fafc;box-shadow:0 10px 28px #0006}th{background:#12365a;color:#fff;white-space:nowrap}tr.r:hover{background:#dff1ff}
 .steps i.d{background:var(--blue)}.steps i.c,.pb div{background:var(--spark)}
 #list{color:#cfeaff}#list table,#list .card{color:#14253a}
-@media(max-width:600px){.hero svg{opacity:.3}}
+
 .blog{display:inline-block;background:#ff9d2e;color:#1c1000;font-weight:700;text-decoration:none;padding:9px 16px;border-radius:4px}
+
+/* 미래지향 히어로 */
+.hero{position:relative;overflow:hidden;min-height:330px;display:flex;align-items:center;padding:30px 26px;margin-bottom:10px;border-radius:4px 28px 4px 4px;border-bottom:4px solid var(--spark);background:radial-gradient(ellipse at 76% 45%,#1d74c0aa,transparent 62%),linear-gradient(90deg,#04101df5 30%,#04101d55),url(bg.jpg) center/cover,linear-gradient(125deg,#04101d,#0b3560)}
+.hero:after{content:"";position:absolute;left:0;right:0;height:90px;top:-90px;background:linear-gradient(#6fd3ff00,#6fd3ff22,#6fd3ff00);animation:scan 6s linear infinite;pointer-events:none}
+@keyframes scan{to{transform:translateY(480px)}}
+.hero svg{position:absolute;right:0;top:0;height:100%;width:66%}
+.ht{position:relative;z-index:1;max-width:560px;color:#fff}
+.tag{display:inline-block;border:1px solid #6fd3ff66;color:#9fe3ff;font-size:11px;letter-spacing:2px;padding:4px 10px;border-radius:2px;background:#6fd3ff14;margin-bottom:10px}
+.ht h1{font-family:"Black Han Sans","Malgun Gothic",sans-serif;font-weight:400;font-size:clamp(38px,9vw,72px);line-height:1.08;margin:0;text-shadow:0 3px 22px #000b,0 0 30px #6fd3ff55}
+.ht p{margin:10px 0 0;color:#cfeaff;font-size:15px}
+.kp{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 4px}.kp div{background:#0b2a4acc;border:1px solid #6fd3ff44;border-left:3px solid var(--spark);padding:8px 14px;min-width:92px}.kp b{display:block;font-size:24px;color:#fff;line-height:1.2}.kp span{font-size:11px;color:#a9c9e4}
+.led{animation:pu 1.6s ease-in-out infinite}@keyframes pu{50%{opacity:.25}}
+.ring{animation:sp 30s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.bx{animation:mv 7s linear infinite}.bx.b2{animation-delay:-3.5s}@keyframes mv{from{transform:translateX(0)}to{transform:translateX(205px)}}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 12px;padding:10px 14px;background:#0e2a47e6;border:1px solid #6fd3ff44;border-radius:4px;color:#d6ecff;font-size:13px}
+.flow span{padding:3px 10px;border:1px solid #6fd3ff55;border-radius:3px;background:#12365a}.flow span.e{background:var(--spark);color:#1c1000;border-color:var(--spark);font-weight:700}.flow i{font-style:normal;color:#6fd3ff}.flow em{font-style:normal;color:#9fe3ff;font-size:12px;margin-left:auto}
+.bar a{color:inherit;text-decoration:none}.bar small{font-size:11px;opacity:.75}
+@media(prefers-reduced-motion:reduce){.hero:after,.led,.ring,.bx{animation:none}}
+@media(max-width:700px){.hero svg{width:100%;opacity:.35}.hero{min-height:300px}.flow em{margin-left:0;width:100%}}
 </style></head><body><div class="w">
-<header class="hero"><svg viewBox="0 0 420 260" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g class="g1" style="transform-origin:285px 105px"><polygon points="355.0,105.0 364.7,109.2 363.8,117.5 353.5,119.6 350.8,128.9 358.5,136.2 354.8,143.7 344.4,142.1 338.6,150.0 343.4,159.4 337.4,165.2 328.1,160.2 320.0,165.6 321.2,176.1 313.6,179.5 306.6,171.6 297.2,173.9 294.7,184.2 286.4,184.8 282.6,175.0 272.8,173.9 267.0,182.8 259.0,180.5 258.8,169.9 250.0,165.6 241.5,171.9 234.8,167.0 238.2,157.0 231.4,150.0 221.3,153.0 216.6,146.1 223.2,137.9 219.2,128.9 208.7,128.3 206.7,120.2 215.7,114.7 215.0,105.0 205.3,100.8 206.2,92.5 216.5,90.4 219.2,81.1 211.5,73.8 215.2,66.3 225.6,67.9 231.4,60.0 226.6,50.6 232.6,44.8 241.9,49.8 250.0,44.4 248.8,33.9 256.4,30.5 263.4,38.4 272.8,36.1 275.3,25.8 283.6,25.2 287.4,35.0 297.2,36.1 303.0,27.2 311.0,29.5 311.2,40.1 320.0,44.4 328.5,38.1 335.2,43.0 331.8,53.0 338.6,60.0 348.7,57.0 353.4,63.9 346.8,72.1 350.8,81.1 361.3,81.7 363.3,89.8 354.3,95.3"/><circle cx="285" cy="105" r="54"/><circle cx="285" cy="105" r="17"/><line x1="285" y1="105" x2="339.6" y2="105.0"/><line x1="285" y1="105" x2="312.3" y2="152.3"/><line x1="285" y1="105" x2="257.7" y2="152.3"/><line x1="285" y1="105" x2="230.4" y2="105.0"/><line x1="285" y1="105" x2="257.7" y2="57.7"/><line x1="285" y1="105" x2="312.3" y2="57.7"/></g><g class="g2" style="transform-origin:375px 190px"><polygon points="413.0,190.0 418.1,194.1 416.6,202.1 410.3,204.0 405.7,212.3 407.5,218.6 401.6,224.2 395.4,222.1 386.7,226.1 384.4,232.3 376.4,233.3 372.6,227.9 363.3,226.1 357.8,229.8 350.7,225.8 350.8,219.3 344.3,212.3 337.7,212.1 334.2,204.7 338.2,199.5 337.0,190.0 331.9,185.9 333.4,177.9 339.7,176.0 344.3,167.7 342.5,161.4 348.4,155.8 354.6,157.9 363.3,153.9 365.6,147.7 373.6,146.7 377.4,152.1 386.7,153.9 392.2,150.2 399.3,154.2 399.2,160.7 405.7,167.7 412.3,167.9 415.8,175.3 411.8,180.5"/><circle cx="375" cy="190" r="29"/><circle cx="375" cy="190" r="9"/><line x1="375" y1="190" x2="404.6" y2="190.0"/><line x1="375" y1="190" x2="389.8" y2="215.7"/><line x1="375" y1="190" x2="360.2" y2="215.7"/><line x1="375" y1="190" x2="345.4" y2="190.0"/><line x1="375" y1="190" x2="360.2" y2="164.3"/><line x1="375" y1="190" x2="389.8" y2="164.3"/></g><path d="M20 238H405M20 232v12M405 232v12" stroke-dasharray="6 4"/></svg><div class="ht"><h1>이진주방산업</h1><p>주방설비·산업기계 제작 진행현황</p><p><a class="blog" href="https://blog.naver.com/fb1234/224146252228" target="_blank" rel="noopener">회사 블로그 보기</a></p></div></header><div class="bar" id="ct"></div>
+<header class="hero"><svg viewBox="0 0 560 340" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+<defs>
+<linearGradient id="st" x1="0" x2="1"><stop offset="0" stop-color="#4d6074"/><stop offset=".3" stop-color="#eaf3fb"/><stop offset=".55" stop-color="#9db1c4"/><stop offset="1" stop-color="#3f5266"/></linearGradient>
+<linearGradient id="lid" x1="0" x2="1"><stop offset="0" stop-color="#6d8196"/><stop offset=".4" stop-color="#ffffff"/><stop offset="1" stop-color="#7c90a5"/></linearGradient>
+<linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fd3ff" stop-opacity=".55"/><stop offset="1" stop-color="#6fd3ff" stop-opacity="0"/></linearGradient>
+<filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g stroke="#6fd3ff" stroke-width="1" fill="none" opacity=".28"><path d="M0 262H560M0 282H560M0 308H560M0 338H560"/><path d="M280 236L-40 340M280 236L120 340M280 236L280 340M280 236L440 340M280 236L600 340M280 236L40 340M280 236L520 340"/></g>
+<ellipse cx="205" cy="262" rx="120" ry="16" fill="url(#gl)" opacity=".5"/>
+<g filter="url(#glow)">
+<rect x="198" y="46" width="34" height="30" rx="4" fill="#12365a" stroke="#6fd3ff" stroke-width="1.5"/><path d="M215 76V112" stroke="#9fe3ff" stroke-width="4"/>
+<rect x="206" y="58" width="18" height="5" fill="#ff9d2e" class="led"/>
+</g>
+<path d="M140 128Q140 84 215 84Q290 84 290 128Z" fill="url(#lid)" stroke="#6fd3ff" stroke-width="1.5"/>
+<rect x="140" y="128" width="150" height="116" fill="url(#st)"/><ellipse cx="215" cy="244" rx="75" ry="13" fill="#3f5266"/><ellipse cx="215" cy="128" rx="75" ry="13" fill="#c9d9e8" stroke="#6fd3ff" stroke-width="1.5"/>
+<path d="M140 128V244M290 128V244" stroke="#6fd3ff" stroke-width="1.6" filter="url(#glow)"/>
+<path d="M170 140V236M258 140V236" stroke="#ffffff" stroke-opacity=".35" stroke-width="2"/>
+<rect x="196" y="176" width="38" height="20" rx="3" fill="#0e2a47" stroke="#6fd3ff"/><path d="M202 186H228" stroke="#ff9d2e" stroke-width="2" class="led"/>
+<path d="M156 250V262M274 250V262" stroke="#9db1c4" stroke-width="5"/>
+<path d="M290 190H330" stroke="#9db1c4" stroke-width="5"/>
+<g><rect x="330" y="150" width="86" height="94" fill="url(#st)"/><ellipse cx="373" cy="150" rx="43" ry="9" fill="#c9d9e8" stroke="#6fd3ff" stroke-width="1.4"/><ellipse cx="373" cy="244" rx="43" ry="9" fill="#3f5266"/><path d="M330 150V244M416 150V244" stroke="#6fd3ff" stroke-width="1.4" filter="url(#glow)"/><path d="M350 160V238" stroke="#fff" stroke-opacity=".3" stroke-width="2"/></g>
+<g stroke="#9db1c4" stroke-width="3"><path d="M300 292H548"/><path d="M300 300H548" stroke-opacity=".5"/></g>
+<g fill="#0e2a47" stroke="#6fd3ff" stroke-width="1.2"><circle cx="312" cy="296" r="6"/><circle cx="372" cy="296" r="6"/><circle cx="432" cy="296" r="6"/><circle cx="492" cy="296" r="6"/><circle cx="540" cy="296" r="6"/></g>
+<g class="bx"><rect x="316" y="268" width="34" height="24" fill="#dfeaf5" stroke="#6fd3ff"/><path d="M320 276H346" stroke="#ff9d2e" stroke-width="2"/></g>
+<g class="bx b2"><rect x="316" y="268" width="34" height="24" fill="#dfeaf5" stroke="#6fd3ff"/><path d="M320 276H346" stroke="#ff9d2e" stroke-width="2"/></g>
+<g class="ring" style="transform-origin:468px 92px" fill="none" stroke="#6fd3ff"><circle cx="468" cy="92" r="40" stroke-dasharray="3 7" stroke-width="2"/><circle cx="468" cy="92" r="28" stroke-opacity=".6"/><path d="M468 52V64M468 120V132M428 92H440M496 92H508" stroke-width="2"/></g>
+<circle cx="468" cy="92" r="5" fill="#ff9d2e" class="led"/>
+<g stroke="#6fd3ff" fill="none" opacity=".6"><path d="M330 40H420L440 20H520"/><circle cx="520" cy="20" r="3" fill="#6fd3ff"/><path d="M60 200H110L130 180"/><circle cx="60" cy="200" r="3" fill="#6fd3ff"/></g>
+</svg><div class="ht"><span class="tag">SMART FACTORY · 주방설비 · 산업기계</span><h1>이진주방산업</h1><p>설계부터 출고까지, 제작 진행 상황을 실시간으로 공개합니다</p><div class="kp" id="kp"></div><p><a class="blog" href="https://blog.naver.com/fb1234/224146252228" target="_blank" rel="noopener">회사 블로그 보기</a></p></div></header><div class="bar" id="ct"></div>
+<div class="flow" style="margin-top:10px" aria-label="제작 진행 단계"><span>견적완료</span><i>›</i><span>진행대기</span><i>›</i><span>진행중</span><i>›</i><span>테스트중</span><i>›</i><span>출고대기</span><i>›</i><span class="e">완료</span><em>모든 단계가 이 게시판에 투명하게 공개됩니다</em></div>
 <p class="s">접속하시면 접속 IP 주소가 기록됩니다.</p>
 <div class="box"><b>검색</b> <span class="s">회사명·제품명 또는 부여받은 진행번호 8자리</span><br><br>
 <input id="code" placeholder="검색어 또는 진행번호" style="width:220px" onkeydown="if(event.key=='Enter')look()"> <button onclick="look()">검색</button>
 <div id="det"></div></div>
-<div class="box">✉️ <b>이메일 문의</b> <a href="mailto:fb1234@naver.com">fb1234@naver.com</a></div>
-<div class="box" style="line-height:1.9"><b>본인 진행 기록이 없을 때 문의</b> <a href="tel:01026623322">010-2662-3322</a> (<a href="sms:01026623322">문자 보내기</a>)<br><b>A/S 및 기술 문의</b> <a href="tel:01042731972">010-4273-1972</a> (<a href="sms:01042731972">문자 보내기</a>)<br>문자 남겨 주시면 바로 답변 드리겠습니다.</div>
+
+
 <div class="chips" id="cats"></div><div class="chips" id="chips"></div><div class="sc" id="list">불러오는 중…</div><section class="box"><h2 style="margin:0 0 6px;font-size:17px">이진주방산업 제작·A/S 안내</h2><p style="margin:0;line-height:1.8">이진주방산업은 주방설비와 산업기계의 제작 및 A/S 문의를 받습니다. 이 게시판에서 견적, 제작 진행률, 테스트, 출고 예정과 A/S 처리 상황을 회사명·제품명 또는 진행번호로 검색할 수 있습니다.</p></section>
 </div>
 <script>
@@ -61,7 +109,7 @@ var ST=[['quote','견적완료'],['wait','진행대기'],['doing','진행중'],[
 var AS=['접수완료','처리대기','처리중','확인중','마무리대기','처리완료'];
 function kind(t){var m=/^\[(A\/S|불편사항)\]/.exec(t||'');return m?m[1]:'제작'}
 function lab(t,k){return kind(t)=='제작'?ST[k][1]:AS[k]}
-var db=supabase.createClient(URL_,KEY),all=[],flt='all',cat='전체',cfg={},kw='',open_='',mine='',pg=1,PS=20;
+var db=supabase.createClient(URL_,KEY),all=[],flt='all',cat='전체',cfg={},kw='',open_='',mine='',pg=1,PS=50;
 function day(t){return t?new Date(t).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}):''}
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -82,7 +130,9 @@ function tv(id,u){var el=$('v_'+id);if(el.innerHTML){el.innerHTML='';return}
  var it=all.filter(function(x){return x.id==id})[0]||{video_url:u},e=embed(it.video_url);
  el.innerHTML=e?'<div class="vid"><iframe src="'+e+'" allowfullscreen></iframe><div class="wm">'+wm()+'</div></div>':
  '<p><a href="'+esc(it.video_url)+'" target="_blank" rel="noopener">🔗 영상/블로그 새 창으로 열기</a><br><span class="s">'+wm()+'</span></p>'}
-function render(){
+function stats(){var n=all.length,d=all.filter(function(i){return i.stage=='doing'}).length,f=all.filter(function(i){return i.stage=='done'}).length;
+ $('kp').innerHTML='<div><b>'+n+'</b><span>전체 등록</span></div><div><b>'+d+'</b><span>제작 진행중</span></div><div><b>'+f+'</b><span>출고 완료</span></div>'}
+function render(){stats();
  $('chips').innerHTML=[['all','전체']].concat([['intake','접수']],ST).map(function(x){var n=x[0]=='all'?all.length:all.filter(function(i){return mt(i,x[0])}).length;
   return'<button class="'+(flt==x[0]?'on':'')+'" onclick="flt=\''+x[0]+'\';pg=1;render()">'+x[1]+' '+n+'</button>'}).join('');
  $('cats').innerHTML=['전체','제작','A/S','불편사항'].map(function(c){return'<button class="'+(cat==c?'on':'')+'" onclick="cat=\''+c+'\';pg=1;render()">'+c+' '+all.filter(function(i){return c=='전체'||kind(i.title)==c}).length+'</button>'}).join('');
@@ -122,7 +172,7 @@ function row(id){open_=open_==id?'':id;render()}
 async function init(){
  var s=await db.from('prog_settings').select('*');(s.data||[]).forEach(function(r){cfg[r.k]=r.v});
  cfg.tech=cfg.tech||'010-4273-1972';cfg.prog=cfg.prog||'010-2662-3322';
- $('ct').innerHTML='<span>📞 기술문의 '+esc(cfg.tech||'-')+'</span><span>📞 진행사항 문의 '+esc(cfg.prog||'-')+'</span><span>📞 제작 문의 '+esc(cfg.make||'-')+'</span>';
+ $('ct').innerHTML='<span>📞 기술문의 <a href="tel:'+esc((cfg.tech||'').replace(/[^0-9+]/g,''))+'">'+esc(cfg.tech||'-')+'</a></span><span>📞 진행사항 문의 <a href="tel:'+esc((cfg.prog||'').replace(/[^0-9+]/g,''))+'">'+esc(cfg.prog||'-')+'</a></span>'+(cfg.make?'<span>📞 제작 문의 <a href="tel:'+esc(cfg.make.replace(/[^0-9+]/g,''))+'">'+esc(cfg.make)+'</a></span>':'')+'<small>✉️ <a href="mailto:fb1234@naver.com">fb1234@naver.com</a></small>';
  db.rpc('prog_visit',{p_page:'게시판'}).then(function(){});
  var r=await db.rpc('prog_list');if(r.error){$('list').textContent='불러오지 못했습니다. (서버 설정 확인)';return}
  all=r.data||[];render();
