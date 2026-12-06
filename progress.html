@@ -67,10 +67,10 @@ table{background:#f8fafc;box-shadow:0 10px 28px #0006}th{background:#12365a;colo
 #bgv{position:absolute;inset:0;overflow:hidden;opacity:.25;pointer-events:none;z-index:0;display:none}
 #bgv .bw{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:none}
 #bgv iframe{width:100%;height:100%;border:0;display:block}
-#bgt{position:absolute;right:10px;bottom:8px;z-index:3;font-size:11px;padding:3px 8px;background:#0b2a4acc;color:#cfeaff;border:1px solid #6fd3ff55;border-radius:4px;cursor:pointer;display:none}
+#bgt{position:absolute;right:10px;bottom:8px;z-index:3;font-size:11px;padding:3px 8px;background:#0b2a4acc;color:#cfeaff;border:1px solid #6fd3ff55;border-radius:4px;display:none;align-items:center;gap:6px}#bgt button{font-size:11px;padding:2px 6px;background:transparent;color:#cfeaff;border:1px solid #6fd3ff55;border-radius:3px;cursor:pointer}#bgt input{width:70px;margin:0;padding:0;height:12px}
 @media (prefers-reduced-motion:reduce){#bgv,#bgt{display:none!important}}
 </style></head><body><div class="w">
-<header class="hero"><div id="bgv" aria-hidden="true"><div class="bw" id="bgyw"><div id="bgy"></div></div><div class="bw" id="bgo"></div></div><button id="bgt" onclick="bgToggle()">배경영상 끄기</button><svg viewBox="0 0 560 340" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+<header class="hero"><div id="bgv" aria-hidden="true"><div class="bw" id="bgyw"><div id="bgy"></div></div><div class="bw" id="bgo"></div></div><div id="bgt"><span>투명도</span><input id="bgr" type="range" min="8" max="70" value="25" oninput="bgOp(this.value)" aria-label="배경영상 투명도"><button id="bgtb" onclick="bgToggle()">끄기</button></div><svg viewBox="0 0 560 340" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
 <defs>
 <linearGradient id="st" x1="0" x2="1"><stop offset="0" stop-color="#4d6074"/><stop offset=".3" stop-color="#eaf3fb"/><stop offset=".55" stop-color="#9db1c4"/><stop offset="1" stop-color="#3f5266"/></linearGradient>
 <linearGradient id="lid" x1="0" x2="1"><stop offset="0" stop-color="#6d8196"/><stop offset=".4" stop-color="#ffffff"/><stop offset="1" stop-color="#7c90a5"/></linearGradient>
@@ -155,7 +155,7 @@ function bgNext(){if(BG.off||!BG.list.length)return;clearTimeout(BG.timer);
   BG.timer=setTimeout(bgNext,45000)}}
 function bgSet(){var s={},l=[];all.forEach(function(i){var u=i.video_url;if(u&&!s[u]&&embed(u)){s[u]=1;l.push(u)}});
  var k=l.join('|');if(k==BG.list.join('|'))return;BG.list=l;BG.q=[];
- $('bgv').style.display=l.length&&!BG.off?'block':'none';$('bgt').style.display=l.length?'block':'none';bgSize();
+ $('bgv').style.display=l.length&&!BG.off?'block':'none';$('bgt').style.display=l.length?'flex':'none';bgSize();
  if(l.length&&!BG.off){if(l.indexOf(BG.cur)<0)bgNext()}else if(!l.length){clearTimeout(BG.timer);try{BG.pl&&BG.pl.pauseVideo()}catch(x){};$('bgo').innerHTML=''}}
 
 function stToggle(id){var el=$('sa_'+id);if(el.style.display=='block'){el.style.display='none';return}
@@ -175,10 +175,12 @@ async function stSave(id){var s=$('ss_'+id).value,pc=Math.max(0,Math.min(100,par
  ADM=p;if(s)ST2[id]={stage:s,percent:pc,lbl:lb};else delete ST2[id];render()}
 function stApply(){all.forEach(function(i){if(!i._o)i._o={stage:i.stage,percent:i.percent,lbl:i.lbl};var o=ST2[i.id];
  if(o){i.stage=o.stage;i.percent=o.percent||0;i.lbl='';i.xlbl=o.lbl||''}else{i.stage=i._o.stage;i.percent=i._o.percent;i.lbl=i._o.lbl;i.xlbl=''}})}
-function bgToggle(){BG.off=!BG.off;var b=$('bgt');
- if(BG.off){clearTimeout(BG.timer);try{BG.pl&&BG.pl.pauseVideo()}catch(x){};$('bgo').innerHTML='';$('bgv').style.display='none';b.textContent='배경영상 켜기'}
- else{b.textContent='배경영상 끄기';$('bgv').style.display='block';bgSize();BG.cur='';bgNext()}}
+function bgToggle(){BG.off=!BG.off;var b=$('bgtb');
+ if(BG.off){clearTimeout(BG.timer);try{BG.pl&&BG.pl.pauseVideo()}catch(x){};$('bgo').innerHTML='';$('bgv').style.display='none';b.textContent='켜기'}
+ else{b.textContent='끄기';$('bgv').style.display='block';bgSize();BG.cur='';bgNext()}}
 window.addEventListener('resize',bgSize);
+function bgOp(v){v=Math.max(8,Math.min(70,parseInt(v)||25));$('bgv').style.opacity=v/100;var r=$('bgr');if(r)r.value=v;try{localStorage.setItem('bgop',v)}catch(e){}}
+(function(){var v=25;try{v=parseInt(localStorage.getItem('bgop'))||25}catch(e){}bgOp(v)})();
 
 function vidBtn(id,u){var h='';if(u)h+='<button style="margin-top:8px;background:#7c3aed" onclick="tv(\''+id+'\')">▶ 영상 보기</button> ';
  h+='<button style="margin-top:8px;background:#ff9d2e;color:#1c1000;font-weight:700" onclick="admToggle(\''+id+'\')">🔒 영상 링크 등록(관리자)</button><button style="margin-top:8px;background:#ff9d2e;color:#1c1000;font-weight:700" onclick="stToggle(\''+id+'\')">🔒 상태 변경(관리자)</button><div id="v_'+id+'"></div><div id="a_'+id+'" style="display:none;margin-top:8px"></div><div id="sa_'+id+'" style="display:none;margin-top:8px"></div>';return h}
