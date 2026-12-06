@@ -92,13 +92,13 @@ function render(){
   if(open_==it.id)h+='<tr><td colspan="5">'+steps(it)+'<div class="s">갱신 '+day(it.updated_at)+'</div>'+vidBtn(it.id,it.video_url)+'</td></tr>';
   return h}).join('')+'</table>':'<div class="card">검색 결과가 없습니다. 본인 진행 기록이 없으면 <a href="tel:01026623322">010-2662-3322</a> (<a href="sms:01026623322">문자 보내기</a>)로 문자 남겨 주세요. 바로 답변 드리겠습니다.</div>'}
 /* 자동 표시용 익명 이름 (같은 일정은 항상 같은 이름) */
-var CO=['식당','공방','사무실','아파트','주방','푸드','식품','마트','농장','산업','이 회사'],PR=['교반기','혼합기','자동화기계','배합탱크','이송컨베이어','반죽기','건조기','세척기','스테인리스 작업대','호퍼','후드·덕트','싱크대'];
+var CO=['식당','공방','사무실','아파트','주방','푸드','식품','마트','농장','산업','이 회사'],PR=['교반기','혼합기','자동화기계','세척기 충진라인','배합탱크','이송컨베이어','반죽기','건조기','포장 라인','스테인리스 작업대','호퍼','후드·덕트','싱크대','이송 펌프 라인'];
 function hs(s){var h=2166136261;s=String(s);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function gen(sid){var h=hs(sid);return{company:'###'.slice(0,2+h%2)+CO[(h>>>3)%CO.length],product:PR[(h>>>7)%PR.length]}}
 function mt(i,f){return f=='intake'?!!i.lbl:i.stage==f&&!(f=='wait'&&i.lbl)}
 function sched(a){var today=day(new Date());return a.map(function(x){var g=gen(x.sid),co=x.company||g.company,pr=x.product||g.product,st=x.stage,lb='';
  if(!st){if(x.kind=='quotecal')st='quote';else if(x.ship&&x.ship.slice(0,10)<today)st='done';else{st='wait';lb='접수'}}
- return{id:'s_'+x.sid,title:co+' '+pr,company_masked:co,stage:st,percent:x.percent||0,ship_at:x.ship||'',video_url:'',updated_at:x.recv,lbl:lb}})}
+ return{id:'s_'+x.sid,title:pr,company_masked:co,stage:st,percent:x.percent||0,ship_at:x.ship||'',video_url:'',updated_at:x.recv,lbl:lb}})}
 function row(id){open_=open_==id?'':id;render()}
 async function init(){
  var s=await db.from('prog_settings').select('*');(s.data||[]).forEach(function(r){cfg[r.k]=r.v});
