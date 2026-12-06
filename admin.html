@@ -36,6 +36,14 @@ button{cursor:pointer;border:1px solid #cbd5e1;border-radius:6px;padding:7px 11p
   <textarea id="a_items" placeholder="품목·사양 (한 줄에 하나씩, 예: 교반기 500L 스테인리스 1대)"></textarea>
   <div class="row"><span class="s">공개 표시 미리보기 →</span><b id="a_pv">-</b> <button class="p" onclick="addItem()">등록</button></div></div>
 
+ <div class="box"><h2>📥 일정관리에서 가져오기 <span class="s">(회사명은 가림 처리 후 등록 · 전화번호/주소/금액은 가져오지 않음)</span></h2>
+  <div class="row"><input id="i_tbl" placeholder="일정관리 테이블 이름"><button class="g" onclick="calSync()">📅 일정관리(접수·견적) 자동 가져오기</button> <button class="p" onclick="impLoad()">다른 테이블 불러오기</button><span id="i_msg" class="s"></span></div>
+  <div id="i_map" class="row" style="display:none"><span class="s">견적번호</span><select id="i_ref" onchange="impDraw()"></select><span class="s">회사명</span><select id="i_co" onchange="impDraw()"></select><span class="s">제품명</span><select id="i_prod" onchange="impDraw()"></select><span class="s">상태</span><select id="i_st" onchange="impDraw()"></select><span class="s">출고일</span><select id="i_ship" onchange="impDraw()"></select></div>
+  <div id="i_list" style="max-height:360px;overflow:auto"></div>
+  <div id="i_act" class="row" style="display:none"><button onclick="impAll(true)">전체선택</button><button onclick="impAll(false)">선택해제</button><button class="g" onclick="impGo()">선택 항목 게시판에 등록</button></div></div>
+
+ <div class="box"><h2>🎲 일정관리 자동 표시 목록 <span class="s">(게시판에 자동으로 나오는 접수·견적 일정 · 비워두면 자동 이름/현황 · 이름·현황·출고일 직접 변경 가능)</span></h2><div id="sc_list" class="s">불러오는 중…</div></div>
+
  <div class="row"><b>등록 목록</b> <span id="cnt" class="s"></span> <input id="q" placeholder="검색" oninput="draw()" style="margin-left:auto"></div>
 <div id="list"></div>
  <div class="box"><h2>🌐 접속 IP 기록 <span class="s">(최근 100건)</span></h2><button onclick="visits()">새로고침</button><div id="vis" class="s" style="max-height:300px;overflow:auto;margin-top:8px"></div></div>
@@ -63,7 +71,7 @@ async function login(){showErr('err','');var e=$('em').value.trim(),p=$('pw').va
  var r=await db.auth.signInWithPassword({email:e,password:p});if(r.error)return showErr('err','이메일 또는 비밀번호가 올바르지 않습니다.');
  if(await isAdm())return start();await db.auth.signOut();showErr('err','관리자 권한을 확인하지 못했습니다.')}
 async function logout(){await db.auth.signOut();location.reload()}
-async function start(){$('login').style.display='none';$('app').style.display='block';var s=await db.auth.getSession();$('me').textContent=s.data.session.user.email;db.rpc('prog_visit',{p_page:'관리자'}).then(visits);await load()}
+async function start(){$('login').style.display='none';$('app').style.display='block';var s=await db.auth.getSession();$('me').textContent=s.data.session.user.email;db.rpc('prog_visit',{p_page:'관리자'}).then(visits);schedLoad();await load()}
 async function visits(){var r=await db.from('prog_visits').select('*').order('visited_at',{ascending:false}).limit(100);
  $('vis').innerHTML=r.error?esc(r.error.message):(r.data||[]).map(function(v){return'<div>'+esc(kt(v.visited_at))+' | '+esc(v.page)+' | <b>'+esc(v.ip)+'</b></div>'}).join('')||'기록이 없습니다.'}
 /* ---------- 데이터 ---------- */
@@ -101,6 +109,76 @@ async function code(id){var it=get(id),c=it.track_code;
  try{await navigator.clipboard.writeText(txt);say('📋 진행번호와 링크가 복사되었습니다')}catch(e){prompt('주문자에게 전달하세요',txt)}}
 async function del(id){if(!confirm('이 항목을 삭제할까요? (복구 불가)'))return;var r=await db.from('prog_items').delete().eq('id',id);if(r.error)say('⚠️ '+r.error.message);else load()}
 async function saveCfg(){var r=await db.from('prog_settings').upsert(['tech','prog','make','mail'].map(function(k){return{k:k,v:$('c_'+k).value}}));say(r.error?'⚠️ '+r.error.message:'✅ 저장되었습니다')}
+/* ---------- 일정관리 가져오기 ---------- */
+var imp={cols:[],data:[]};
+function mask(s){s=(s||'').trim();if(!s)return'○○';if(s.indexOf('##')>-1)return s;var a=Array.from(s);return a.length<=2?a[0]+'#':a.slice(0,2).join('')+'##'}
+function stg(s){s=String(s||'');if(/출고대기|출고예정/.test(s))return'ready';if(/완료|납품|출고/.test(s)&&!/대기/.test(s))return'done';if(/테스트|검수/.test(s))return'test';if(/진행|제작|가공/.test(s))return'doing';if(/대기|접수/.test(s))return'wait';return'quote'}
+function dt(v){var m=/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/.exec(String(v||''));return m?m[1]+'T'+(m[2]||'00:00'):''}
+function guess(keys){for(var k=0;k<keys.length;k++)for(var i=0;i<imp.cols.length;i++)if(imp.cols[i].toLowerCase().indexOf(keys[k])>-1)return imp.cols[i];return''}
+async function impLoad(){var t=$('i_tbl').value.trim();if(!t)return say('테이블 이름을 입력하세요.');
+ var r=await db.from(t).select('*').limit(300);
+ if(r.error){$('i_msg').textContent='⚠️ '+r.error.message;return}
+ imp.data=r.data||[];if(!imp.data.length){$('i_msg').textContent='데이터가 없습니다.';return}
+ try{localStorage.setItem('adm_imp',t)}catch(x){}
+ imp.cols=Object.keys(imp.data[0]);$('i_msg').textContent=imp.data.length+'건 읽음';
+ var o='<option value="">(없음)</option>'+imp.cols.map(function(c){return'<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join('');
+ var m={i_ref:['quote_no','quote_ref','견적','no','번호'],i_co:['company','회사','customer','거래처','client','업체'],i_prod:['product','item','제품','품목','품명'],i_st:['status','stage','상태','진행'],i_ship:['ship','출고','due','납기']};
+ for(var k in m){$(k).innerHTML=o;$(k).value=guess(m[k])}
+ $('i_map').style.display='flex';$('i_act').style.display='flex';impDraw()}
+function impDraw(){var ref=$('i_ref').value,co=$('i_co').value,pr=$('i_prod').value,st=$('i_st').value;
+ var ex={};rows.forEach(function(r){if(r.quote_ref)ex[r.quote_ref]=1});
+ $('i_list').innerHTML=imp.data.map(function(d,i){var dup=ref&&ex[String(d[ref])];
+  return'<div class="row"><input type="checkbox" id="ic_'+i+'" '+(dup?'disabled':'checked')+'><input id="im_'+i+'" value="'+esc(mask(co?d[co]:''))+'" style="width:130px" title="공개될 회사명"><input id="ip_'+i+'" value="'+esc(pr?d[pr]:'')+'" style="width:160px" placeholder="제품명"><span class="s">'+esc(ST.filter(function(s){return s[0]==stg(st?d[st]:'')})[0][1])+' · '+esc(ref?d[ref]:'')+(dup?' · 이미 등록됨':'')+'</span></div>'}).join('')}
+function impAll(v){imp.data.forEach(function(d,i){var c=$('ic_'+i);if(c&&!c.disabled)c.checked=v})}
+async function impGo(){var ref=$('i_ref').value,st=$('i_st').value,sh=$('i_ship').value,out=[];
+ imp.data.forEach(function(d,i){var c=$('ic_'+i);if(!c||!c.checked)return;var co=$('im_'+i).value.trim()||'○○',s=stg(st?d[st]:''),p=s=='doing'?50:(s=='quote'||s=='wait'?0:100);
+  out.push({quote_ref:ref?String(d[ref]):null,title:co+' '+($('ip_'+i).value.trim()||'제품'),company_masked:co,phone_masked:'',stage:s,percent:p,
+   detail:{items:[],makeAt:'',shipAt:sh?dt(d[sh]):'',memo:'',log:[{t:new Date().toISOString(),s:s,p:p}]}})});
+ if(!out.length)return say('선택된 항목이 없습니다.');
+ if(!confirm(out.length+'건을 공개 게시판에 등록합니다. 회사명 가림 처리를 확인하셨나요?'))return;
+ var r=await db.from('prog_items').insert(out);if(r.error)return say('⚠️ '+r.error.message);say('✅ '+out.length+'건 등록');await load();impDraw()}
+/* ---------- 일정관리(shared_schedule) 자동 가져오기 ---------- */
+async function lockKey(pw){var e=new TextEncoder(),b=await crypto.subtle.importKey('raw',e.encode(pw),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:e.encode('jinjoo-cal-detail'),iterations:100000,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['decrypt'])}
+async function unlock(b64,key){try{var bin=atob(b64),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+ return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(0,12)},key,a.slice(12)))}catch(e){return null}}
+function lineOf(t,k){var m=new RegExp('^'+k+':\\s*(.+)$','m').exec(t);return m?m[1].trim():''}
+async function calSync(){var pw=prompt('일정관리 내용 열람 비밀번호를 입력하세요 (이 화면에서만 쓰이고 저장되지 않습니다)');if(!pw)return;
+ $('i_msg').textContent='불러오는 중...';
+ var r=await db.from('shared_schedule').select('id,date,time,title,memo,type').in('type',['intake','quotecal']).order('date',{ascending:false}).limit(500);
+ if(r.error){$('i_msg').textContent='⚠️ '+r.error.message;return}
+ var key=await lockKey(pw),out=[],seen={},bad=0;
+ for(var i=0;i<r.data.length;i++){var e=r.data[i],m=/\[\[LOCK:([A-Za-z0-9+\/=]+)\]\]/.exec(e.memo||'');if(!m)continue;
+  var t=await unlock(m[1],key);if(t===null){bad++;continue}
+  if(e.type=='quotecal'){var co=lineOf(t,'거래처'),it=lineOf(t,'품목').split(',')[0].replace(/\s*[×x]\s*[\d.,]+.*$/,'').trim();
+   if(co||it)out.push({ref:e.id,company:co,product:it,status:'견적',ship:''})}
+  else{if(seen[m[1]]===undefined){seen[m[1]]=out.length;var s=lineOf(t,'접수'),p=s.split(' - '),pr=(p.slice(1).join(' - ')||'').replace(/\s*\(\d+개\)\s*$/,'').trim();
+    out.push({ref:/출고/.test(e.title)?'':e.id,company:p[0]||'',product:pr,status:'접수',ship:''})}
+   var o=out[seen[m[1]]];if(/출고/.test(e.title))o.ship=e.date+(e.time?' '+e.time:'');else o.ref=e.id}}
+ out=out.filter(function(x){return x.ref});
+ if(bad&&!out.length){$('i_msg').textContent='⚠️ 비밀번호가 맞지 않습니다.';return}
+ imp.data=out;imp.cols=['ref','company','product','status','ship'];
+ var o='<option value="">(없음)</option>'+imp.cols.map(function(c){return'<option>'+c+'</option>'}).join('');
+ ['i_ref','i_co','i_prod','i_st','i_ship'].forEach(function(k,j){$(k).innerHTML=o;$(k).value=imp.cols[j]});
+ $('i_map').style.display='flex';$('i_act').style.display='flex';$('i_tbl').value='shared_schedule';
+ $('i_msg').textContent=out.length+'건 읽음'+(bad?' (열람 불가 '+bad+'건 제외)':'');impDraw()}
+/* 자동 표시용 익명 이름 (같은 일정은 항상 같은 이름) */
+var CO=['식당','공방','사무실','아파트','주방','푸드','식품','마트','농장','산업','이 회사'],PR=['교반기','혼합기','자동화기계','배합탱크','이송컨베이어','반죽기','건조기','세척기','스테인리스 작업대','호퍼','후드·덕트','싱크대'];
+function hs(s){var h=2166136261;s=String(s);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function gen(sid){var h=hs(sid);return{company:'###'.slice(0,2+h%2)+CO[(h>>>3)%CO.length],product:PR[(h>>>7)%PR.length]}}
+var SC=[];
+async function schedLoad(){var r=await db.rpc('prog_schedule_admin');if(r.error){$('sc_list').innerHTML='<span class="r">'+esc(r.error.message)+' (supabase_schedule.sql 실행 확인)</span>';return}SC=r.data||[];schedDraw()}
+function schedDraw(){$('sc_list').innerHTML=SC.map(function(x,i){var g=gen(x.sid);
+ return'<div class="card '+(x.hidden?'hid':'')+'"><div class="row"><span class="s">'+(x.kind=='quotecal'?'견적서':'접수')+' · '+esc(x.recv||'')+'</span>'+
+ '<input id="sc_co_'+i+'" value="'+esc(x.company||'')+'" placeholder="'+esc(g.company)+'" style="width:130px"><input id="sc_pr_'+i+'" value="'+esc(x.product||'')+'" placeholder="'+esc(g.product)+'" style="width:130px">'+
+ '<select id="sc_st_'+i+'"><option value="">현황 자동</option>'+ST.map(function(s,k){return'<option value="'+s[0]+'"'+(x.stage==s[0]?' selected':'')+'>'+ST[k][1]+'</option>'}).join('')+'</select>'+
+ '<input id="sc_pc_'+i+'" type="number" min="0" max="100" value="'+(x.percent==null?'':x.percent)+'" placeholder="%" style="width:60px">'+
+ '<input id="sc_sh_'+i+'" type="datetime-local" value="'+esc(x.oship||x.ship||'')+'">'+
+ '<label class="s"><input type="checkbox" id="sc_hd_'+i+'" '+(x.hidden?'checked':'')+'>숨김</label><button onclick="schedSave('+i+')">저장</button></div></div>'}).join('')||'자동으로 표시될 접수·견적 일정이 없습니다.'}
+async function schedSave(i){var x=SC[i],pc=$('sc_pc_'+i).value,sh=$('sc_sh_'+i).value;
+ var r=await db.from('prog_sched_over').upsert({sid:x.sid,company:$('sc_co_'+i).value.trim()||null,product:$('sc_pr_'+i).value.trim()||null,stage:$('sc_st_'+i).value||null,percent:pc===''?null:+pc,ship:(sh&&sh!==(x.ship||''))?sh:null,hidden:$('sc_hd_'+i).checked});
+ if(r.error)return say('⚠️ '+r.error.message);say('✅ 저장되었습니다');schedLoad()}
+try{$('i_tbl').value=localStorage.getItem('adm_imp')||''}catch(x){}
 try{$('em').value=localStorage.getItem('adm_em')||''}catch(x){}
 isAdm().then(function(ok){if(ok)start()});
 </script></body></html>
