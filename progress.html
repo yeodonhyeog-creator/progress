@@ -175,8 +175,11 @@ async function stSave(id){var s=$('ss_'+id).value,pc=Math.max(0,Math.min(100,par
  ADM=p;if(s)ST2[id]={stage:s,percent:pc,lbl:lb};else delete ST2[id];render()}
 function kt(t,end){if(!t)return NaN;t=String(t).trim().replace(' ','T');if(/^\d{4}-\d\d-\d\d$/.test(t))t+=end?'T18:00:00+09:00':'T00:00:00+09:00';else if(!/(Z|[+-]\d\d:?\d\d)$/.test(t))t+='+09:00';return new Date(t).getTime()}
 /* 출고일에 맞춘 자동 진행: 접수(갱신)일~출고일 구간 비율로 단계·진행률 계산 */
+/* 출고일이 없는 기존 건의 기본 제작기간: 충진기 5개월, 혼합기 3주, 교반기·전기 곰솥 2주, 그 외 1개월 (여러 품목이면 가장 긴 기간) */
+function dflEnd(b,t){var c=[],M=function(k){var d=new Date(b);d.setUTCMonth(d.getUTCMonth()+k);return d.getTime()},D=function(k){return b+k*864e5};
+ t=String(t||'');if(/충진기/.test(t))c.push(M(5));if(/혼합기/.test(t))c.push(D(21));if(/교반기|전기 ?곰솥/.test(t))c.push(D(14));if(!c.length)c.push(M(1));return Math.max.apply(null,c)}
 function autoSt(i,n){var e=kt(i.ship_at,1),b=kt(i.updated_at);
- if(isNaN(e)&&i.dflt&&!isNaN(b)){var d=new Date(b);d.setUTCMonth(d.getUTCMonth()+(/충진기/.test((i.title||'')+' '+(i.items||''))?5:1));e=d.getTime()}
+ if(isNaN(e)&&i.dflt&&!isNaN(b))e=dflEnd(b,(i.title||'')+' '+(i.items||''));
  if(isNaN(e))return null;if(n>=e)return{stage:'done',percent:100};if(isNaN(b)||b>=e)return null;
  var f=Math.max(0,(n-b)/(e-b)),p=Math.min(99,Math.round(f*100));return{stage:f<.1?'wait':f<.7?'doing':f<.85?'test':'ready',percent:p}}
 function stApply(){var now=Date.now();all.forEach(function(i){i.auto=false;if(!i._o)i._o={stage:i.stage,percent:i.percent,lbl:i.lbl};var o=ST2[i.id];
@@ -250,23 +253,24 @@ function pager(tp){if(tp<2)return'';var h='<div class="chips" style="justify-con
  if(e<tp){if(e<tp-1)h+='<span class="s" style="color:#a9c9e4;align-self:center">…</span>';h+=b(tp,tp)}
  if(pg<tp)h+=b(pg+1,'다음 ›');return h+'</div>'}
 /* 자동 표시용 익명 이름 (같은 일정은 항상 같은 이름) */
-var GP=[['식당',['스텐 식깡','이동식 식깡','무용접 식깡','스텐 위생용기','스텐 거름망','스텐 물받이 트레이','스텐 운반 대차','스텐 사각 수조','육류 염지기']],
+var GP=[['식당',['스텐 식깡','이동식 식깡','무용접 식깡','스텐 위생용기','스텐 거름망','스텐 물받이 트레이','스텐 운반 대차','스텐 사각 수조','육류 염지기','전기 곰솥']],
 ['공방',['스텐 판재 밴딩 가공','스텐 구조물','스텐 링','스텐 운반 대차','전기 콘트롤박스']],
 ['사무실',['스텐 구조물','스텐 운반 대차','스텐 물받이 트레이']],
 ['아파트',['스텐 거름망','스텐 거름망','스텐 물받이 트레이','스텐 사각 수조','스텐 판재 밴딩 가공']],
 ['주방',['스텐 식깡','이동식 식깡','무용접 식깡','스텐 위생용기','스텐 거름망','스텐 물받이 트레이','스텐 사각 수조','스텐 운반 대차','육류 염지기','반죽기']],
-['푸드',['반죽기','분말 혼합기','통돌이 분말 혼합기','교반기','액상 혼합기','정량 충진기','캡핑기','라벨기','밴드실러','진공 포장기','컨베이어','스텐 위생용기']],
-['식품',['분말 혼합기','통돌이 분말 혼합기','교반기','액상 혼합기','액상 충진기','분말 충진기','정량 충진기','분말 계량기','캡핑기','라벨기','밴드실러','진공 포장기','컨베이어','육류 염지기','반죽기']],
-['마트',['스텐 운반 대차','스텐 물받이 트레이','스텐 위생용기','진공 포장기','밴드실러','스텐 거름망']],
+['푸드',['반죽기','분말 혼합기','통돌이 분말 혼합기','교반기','액상 혼합기','정량 충진기','캡핑기','라벨기','날인기','용기 이송기','전기 곰솥','컨베이어','스텐 위생용기']],
+['식품',['분말 혼합기','통돌이 분말 혼합기','교반기','액상 혼합기','액상 충진기','분말 충진기','정량 충진기','분말 계량기','캡핑기','라벨기','날인기','용기 이송기','컨베이어','육류 염지기','반죽기','전기 곰솥']],
+['마트',['스텐 운반 대차','스텐 물받이 트레이','스텐 위생용기','스텐 거름망']],
 ['농장',['꿀 스텐 드럼통','꿀 소분용 스텐 식깡','액상 비료 충진 라인','액상 혼합기','액상 충진기','스텐 사각 수조','스텐 거름망']],
-['산업',['자동화 기계','컨베이어','전기 콘트롤박스','스텐 구조물','분말 혼합기','액상 혼합기','정량 충진기','아이스팩 충진기','캡핑기','라벨기','스텐 운반 대차']],
+['산업',['자동화 기계','컨베이어','전기 콘트롤박스','스텐 구조물','분말 혼합기','액상 혼합기','정량 충진기','아이스팩 충진기','전자담배 충진기','캡핑기','라벨기','날인기','용기 이송기','스텐 운반 대차']],
 ['이 회사',['스텐 식깡','스텐 위생용기','스텐 거름망','교반기','분말 혼합기','액상 충진기','컨베이어','스텐 구조물','자동화 기계']]];
 function hs(s){var h=2166136261;s=String(s);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function gen(sid){var h=hs(sid),g=GP[(h>>>3)%GP.length];return{company:'###'.slice(0,2+h%2)+g[0],product:g[1][(h>>>7)%g[1].length]}}
 function mt(i,f){return f=='intake'?!!i.lbl:i.stage==f&&!(f=='wait'&&i.lbl)}
+var DFLT_UNTIL='2026-12-06';/* 이 날짜까지 접수된 기존 건만 기본기간 자동진행, 이후 건은 출고일을 기재 */
 function sched(a){var today=day(new Date());return a.map(function(x){var g=gen(x.sid),co=x.company||g.company,pr=x.product||g.product,st=x.stage,lb='';
- if(!st){var rd=new Date(String(x.recv||'').slice(0,10)),ex=/충진기/.test((x.product||'')+' '+(x.items||'')),lim=new Date(rd);if(ex)lim.setMonth(lim.getMonth()+5);else lim.setMonth(lim.getMonth()+1);if(!isNaN(rd)&&new Date(today)>=lim)st='done';else if(x.kind=='quotecal')st='quote';else if(x.ship&&x.ship.slice(0,10)<today)st='done';else{st='wait';lb='접수'}}
- return{dflt:!x.stage&&x.kind!='quotecal'&&!x.ship,id:'s_'+x.sid,title:pr,company_masked:co,stage:st,percent:x.percent||0,ship_at:x.ship||'',video_url:(window.VM||{})[x.sid]||'',updated_at:x.recv,lbl:lb,region:x.region||'',items:x.items||'',ref:x.ref||'',note:x.note||''}})}
+ if(!st){var rd=new Date(String(x.recv||'').slice(0,10)),lim=new Date(isNaN(rd)?0:dflEnd(rd.getTime(),pr+' '+(x.items||'')));if(!isNaN(rd)&&new Date(today)>=lim)st='done';else if(x.kind=='quotecal')st='quote';else if(x.ship&&x.ship.slice(0,10)<today)st='done';else{st='wait';lb='접수'}}
+ return{dflt:!x.stage&&x.kind!='quotecal'&&!x.ship&&String(x.recv||'').slice(0,10)<=DFLT_UNTIL,id:'s_'+x.sid,title:pr,company_masked:co,stage:st,percent:x.percent||0,ship_at:x.ship||'',video_url:(window.VM||{})[x.sid]||'',updated_at:x.recv,lbl:lb,region:x.region||'',items:x.items||'',ref:x.ref||'',note:x.note||''}})}
 function dd(t){return/^\d{4}-\d\d-\d\d$/.test(t||'')?t:day(t)}
 function det(it){var h='';if(it.ref)h+='<div class="s">견적번호 '+esc(it.ref)+'</div>';if(it.items)h+='<ul>'+it.items.split('\n').map(function(i){return'<li>'+esc(i)+'</li>'}).join('')+'</ul>';if(it.note)h+='<p>📝 '+esc(it.note)+'</p>';return h}
 function row(id){open_=open_==id?'':id;render()}
