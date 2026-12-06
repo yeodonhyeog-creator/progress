@@ -64,8 +64,13 @@ table{background:#f8fafc;box-shadow:0 10px 28px #0006}th{background:#12365a;colo
 .bar a{color:inherit;text-decoration:none}.bar small{font-size:11px;opacity:.75}
 @media(prefers-reduced-motion:reduce){.hero:after,.led,.ring,.bx{animation:none}}
 @media(max-width:700px){.hero svg{width:100%;opacity:.35}.hero{min-height:300px}.flow em{margin-left:0;width:100%}}
+#bgv{position:absolute;inset:0;overflow:hidden;opacity:.25;pointer-events:none;z-index:0;display:none}
+#bgv .bw{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:none}
+#bgv iframe{width:100%;height:100%;border:0;display:block}
+#bgt{position:absolute;right:10px;bottom:8px;z-index:3;font-size:11px;padding:3px 8px;background:#0b2a4acc;color:#cfeaff;border:1px solid #6fd3ff55;border-radius:4px;cursor:pointer;display:none}
+@media (prefers-reduced-motion:reduce){#bgv,#bgt{display:none!important}}
 </style></head><body><div class="w">
-<header class="hero"><svg viewBox="0 0 560 340" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+<header class="hero"><div id="bgv" aria-hidden="true"><div class="bw" id="bgyw"><div id="bgy"></div></div><div class="bw" id="bgo"></div></div><button id="bgt" onclick="bgToggle()">배경영상 끄기</button><svg viewBox="0 0 560 340" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
 <defs>
 <linearGradient id="st" x1="0" x2="1"><stop offset="0" stop-color="#4d6074"/><stop offset=".3" stop-color="#eaf3fb"/><stop offset=".55" stop-color="#9db1c4"/><stop offset="1" stop-color="#3f5266"/></linearGradient>
 <linearGradient id="lid" x1="0" x2="1"><stop offset="0" stop-color="#6d8196"/><stop offset=".4" stop-color="#ffffff"/><stop offset="1" stop-color="#7c90a5"/></linearGradient>
@@ -129,9 +134,54 @@ function embed(u){var m;u=u||'';
  if(m=u.match(/(?:tv\.kakao\.com|tv\.daum\.net)\/.*?(?:cliplink|clip|v)\/(\d+)/))return'https://play-tv.kakao.com/embed/player/cliplink/'+m[1];
  if(m=u.match(/play-tv\.kakao\.com\/embed\/player\/cliplink\/(\d+)/))return u;
  if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return'https://player.vimeo.com/video/'+m[1];return''}
-var VM2={},ADM='';
+var VM2={},ST2={},ADM='';
+var BG={list:[],q:[],cur:'',pl:null,timer:null,off:false,err:0,api:0};
+function ytId(u){var m=(u||'').match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);return m?m[1]:''}
+function bgShuf(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),x=a[i];a[i]=a[j];a[j]=x}return a}
+function bgSize(){var h=document.querySelector('.hero');if(!h)return;var W=h.clientWidth,H=h.clientHeight,w=Math.max(W,H*16/9);
+ ['bgyw','bgo'].forEach(function(i){var e=$(i);e.style.width=w+'px';e.style.height=(w*9/16)+'px'})}
+function bgYT(id){var run=function(){
+  if(BG.pl&&BG.pl.loadVideoById){BG.pl.loadVideoById(id);return}
+  BG.pl=new YT.Player('bgy',{width:'100%',height:'100%',videoId:id,playerVars:{autoplay:1,mute:1,controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,fs:0},
+   events:{onReady:function(e){e.target.mute();e.target.playVideo()},onStateChange:function(e){if(e.data===0)bgNext();else if(e.data===1)BG.err=0},onError:function(){BG.err++;if(BG.err<6)bgNext()}}})};
+ if(window.YT&&YT.Player)run();else{window.onYouTubeIframeAPIReady=run;if(!BG.api){BG.api=1;var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)}}}
+function bgNext(){if(BG.off||!BG.list.length)return;clearTimeout(BG.timer);
+ if(!BG.q.length){BG.q=bgShuf(BG.list.slice());if(BG.q.length>1&&BG.q[0]==BG.cur)BG.q.push(BG.q.shift())}
+ var u=BG.q.shift();BG.cur=u;var y=ytId(u);
+ if(y){$('bgo').style.display='none';$('bgo').innerHTML='';$('bgyw').style.display='block';bgYT(y)}
+ else{var e=embed(u);if(BG.pl&&BG.pl.pauseVideo)try{BG.pl.pauseVideo()}catch(x){}
+  $('bgyw').style.display='none';$('bgo').style.display='block';
+  $('bgo').innerHTML='<iframe src="'+e+(e.indexOf('?')>-1?'&':'?')+'autoplay=1&mute=1&muted=1" allow="autoplay" tabindex="-1"></iframe>';
+  BG.timer=setTimeout(bgNext,45000)}}
+function bgSet(){var s={},l=[];all.forEach(function(i){var u=i.video_url;if(u&&!s[u]&&embed(u)){s[u]=1;l.push(u)}});
+ var k=l.join('|');if(k==BG.list.join('|'))return;BG.list=l;BG.q=[];
+ $('bgv').style.display=l.length&&!BG.off?'block':'none';$('bgt').style.display=l.length?'block':'none';bgSize();
+ if(l.length&&!BG.off){if(l.indexOf(BG.cur)<0)bgNext()}else if(!l.length){clearTimeout(BG.timer);try{BG.pl&&BG.pl.pauseVideo()}catch(x){};$('bgo').innerHTML=''}}
+
+function stToggle(id){var el=$('sa_'+id);if(el.style.display=='block'){el.style.display='none';return}
+ var it=all.filter(function(x){return x.id==id})[0]||{},o=ST2[id]||{};
+ var opt='<option value="">자동 (원래 상태)</option>'+ST.map(function(x,k){return'<option value="'+x[0]+'"'+(o.stage==x[0]?' selected':'')+'>'+esc(lab(it.title,k))+'</option>'}).join('');
+ el.style.display='block';el.innerHTML='<div class="card" style="padding:10px"><div class="s">상태를 바꾸고 저장하세요. "자동"으로 저장하면 원래 상태로 돌아갑니다.</div>'
+ +'<select id="ss_'+id+'" style="margin-top:6px">'+opt+'</select> '
+ +'<input id="sp_'+id+'" type="number" min="0" max="100" placeholder="진행률 %" value="'+(o.percent||'')+'" style="width:90px"> '
+ +'<input id="sl_'+id+'" type="text" maxlength="20" placeholder="기타 표시 문구(선택)" value="'+esc(o.lbl||'')+'" style="width:170px"><br>'
+ +'<input id="sq_'+id+'" type="password" placeholder="관리자 비밀번호" value="'+esc(ADM)+'" autocomplete="off" style="width:200px;margin-top:6px"> '
+ +'<button onclick="stSave(\''+id+'\')">저장</button><div id="sm_'+id+'" class="s" style="margin-top:6px"></div></div>'}
+async function stSave(id){var s=$('ss_'+id).value,pc=Math.max(0,Math.min(100,parseInt($('sp_'+id).value)||0)),lb=$('sl_'+id).value.trim(),p=$('sq_'+id).value,m=$('sm_'+id);
+ if(!p){m.textContent='관리자 비밀번호를 입력해 주세요.';return}
+ m.textContent='저장 중…';
+ var r=await db.rpc('prog_status_set',{p_id:id,p_stage:s,p_percent:pc,p_lbl:lb,p_pw:p});
+ if(r.error){m.textContent=/password|비밀번호/i.test(r.error.message||'')?'비밀번호가 맞지 않습니다.':'저장하지 못했습니다. (서버 설정 확인)';return}
+ ADM=p;if(s)ST2[id]={stage:s,percent:pc,lbl:lb};else delete ST2[id];render()}
+function stApply(){all.forEach(function(i){if(!i._o)i._o={stage:i.stage,percent:i.percent,lbl:i.lbl};var o=ST2[i.id];
+ if(o){i.stage=o.stage;i.percent=o.percent||0;i.lbl='';i.xlbl=o.lbl||''}else{i.stage=i._o.stage;i.percent=i._o.percent;i.lbl=i._o.lbl;i.xlbl=''}})}
+function bgToggle(){BG.off=!BG.off;var b=$('bgt');
+ if(BG.off){clearTimeout(BG.timer);try{BG.pl&&BG.pl.pauseVideo()}catch(x){};$('bgo').innerHTML='';$('bgv').style.display='none';b.textContent='배경영상 켜기'}
+ else{b.textContent='배경영상 끄기';$('bgv').style.display='block';bgSize();BG.cur='';bgNext()}}
+window.addEventListener('resize',bgSize);
+
 function vidBtn(id,u){var h='';if(u)h+='<button style="margin-top:8px;background:#7c3aed" onclick="tv(\''+id+'\')">▶ 영상 보기</button> ';
- h+='<button style="margin-top:8px;background:#ff9d2e;color:#1c1000;font-weight:700" onclick="admToggle(\''+id+'\')">🔒 영상 링크 등록(관리자)</button><div id="v_'+id+'"></div><div id="a_'+id+'" style="display:none;margin-top:8px"></div>';return h}
+ h+='<button style="margin-top:8px;background:#ff9d2e;color:#1c1000;font-weight:700" onclick="admToggle(\''+id+'\')">🔒 영상 링크 등록(관리자)</button><button style="margin-top:8px;background:#ff9d2e;color:#1c1000;font-weight:700" onclick="stToggle(\''+id+'\')">🔒 상태 변경(관리자)</button><div id="v_'+id+'"></div><div id="a_'+id+'" style="display:none;margin-top:8px"></div><div id="sa_'+id+'" style="display:none;margin-top:8px"></div>';return h}
 function admToggle(id){var el=$('a_'+id);if(el.style.display=='block'){el.style.display='none';return}
  var it=all.filter(function(x){return x.id==id})[0]||{};
  el.style.display='block';el.innerHTML='<div class="card" style="padding:10px"><div class="s">유튜브·네이버TV·카카오TV(다음)·비메오 링크를 넣고 저장하세요. 비우고 저장하면 삭제됩니다.</div>'
@@ -153,18 +203,19 @@ function steps(it){var i=idx(it.stage),h='<div class="steps">';
  return h}
 function tv(id,u){var el=$('v_'+id);if(el.innerHTML){el.innerHTML='';return}
  var it=all.filter(function(x){return x.id==id})[0]||{video_url:u},e=embed(it.video_url);
- el.innerHTML=e?'<div class="vid"><iframe src="'+e+'" allowfullscreen></iframe><div class="wm">'+wm()+'</div></div>':
- '<p><a href="'+esc(it.video_url)+'" target="_blank" rel="noopener">🔗 영상/블로그 새 창으로 열기</a><br><span class="s">'+wm()+'</span></p>'}
+ var cb='<button style="margin-top:6px;background:#dc2626;color:#fff;font-weight:700" onclick="tv(\''+id+'\')">✕ 영상 닫기</button>';
+  el.innerHTML=e?'<div class="vid"><iframe src="'+e+'" allowfullscreen></iframe><div class="wm">'+wm()+'</div></div>'+cb:
+ '<p><a href="'+esc(it.video_url)+'" target="_blank" rel="noopener">🔗 영상/블로그 새 창으로 열기</a><br><span class="s">'+wm()+'</span></p>'+cb}
 function stats(){var n=all.length,d=all.filter(function(i){return i.stage=='doing'}).length,f=all.filter(function(i){return i.stage=='done'}).length;
  $('kp').innerHTML='<div><b>'+n+'</b><span>전체 등록</span></div><div><b>'+d+'</b><span>제작 진행중</span></div><div><b>'+f+'</b><span>출고 완료</span></div>'}
-function render(){all.forEach(function(i){if(VM2[i.id]!==undefined)i.video_url=VM2[i.id]});stats();
+function render(){stApply();all.forEach(function(i){if(VM2[i.id]!==undefined)i.video_url=VM2[i.id]});bgSet();stats();
  $('chips').innerHTML=[['all','전체']].concat([['intake','접수']],ST).map(function(x){var n=x[0]=='all'?all.length:all.filter(function(i){return mt(i,x[0])}).length;
   return'<button class="'+(flt==x[0]?'on':'')+'" onclick="flt=\''+x[0]+'\';pg=1;render()">'+x[1]+' '+n+'</button>'}).join('');
  $('cats').innerHTML=['전체','제작','A/S','불편사항'].map(function(c){return'<button class="'+(cat==c?'on':'')+'" onclick="cat=\''+c+'\';pg=1;render()">'+c+' '+all.filter(function(i){return c=='전체'||kind(i.title)==c}).length+'</button>'}).join('');
  var l=all.filter(function(i){return(cat=='전체'||kind(i.title)==cat)&&(flt=='all'||mt(i,flt))&&(i.title+' '+(i.region||'')).toLowerCase().indexOf(kw)>-1});
  var tp=Math.max(1,Math.ceil(l.length/PS));if(pg>tp)pg=tp;var off=(pg-1)*PS,full=l;l=l.slice(off,off+PS);
  $('list').innerHTML=full.length?'<table><tr><th>번호</th><th>날짜</th><th>지역</th><th>회사명</th><th>제목</th><th>작업 현황</th><th>예상 출고 일시</th></tr>'+l.map(function(it,n){
-  var h='<tr class="r" onclick="row(\''+it.id+'\')"><td>'+(full.length-off-n)+'</td><td>'+esc(dd(it.updated_at))+'</td><td>'+esc(it.region||'-')+'</td><td>'+esc(it.company_masked||'')+'</td><td>'+esc(it.title)+(it.video_url?' ▶':'')+'</td><td>'+(it.lbl||lab(it.title,idx(it.stage)))+(it.stage=='doing'?' '+it.percent+'%':'')+'</td><td>'+esc((it.ship_at||'-').replace('T',' '))+'</td></tr>';
+  var h='<tr class="r" onclick="row(\''+it.id+'\')"><td>'+(full.length-off-n)+'</td><td>'+esc(dd(it.updated_at))+'</td><td>'+esc(it.region||'-')+'</td><td>'+esc(it.company_masked||'')+'</td><td>'+esc(it.title)+(it.video_url?' ▶':'')+'</td><td>'+(it.xlbl?esc(it.xlbl):(it.lbl||lab(it.title,idx(it.stage))))+(it.stage=='doing'?' '+it.percent+'%':'')+'</td><td>'+esc((it.ship_at||'-').replace('T',' '))+'</td></tr>';
   if(open_==it.id)h+='<tr><td colspan="7">'+steps(it)+det(it)+'<div class="s">갱신 '+day(it.updated_at)+'</div>'+vidBtn(it.id,it.video_url)+'</td></tr>';
   return h}).join('')+'</table>'+pager(tp):'<div class="card">검색 결과가 없습니다. 본인 진행 기록이 없으면 <a href="tel:01026623322">010-2662-3322</a> (<a href="sms:01026623322">문자 보내기</a>)로 문자 남겨 주세요. 바로 답변 드리겠습니다.</div>'}
 function pager(tp){if(tp<2)return'';var h='<div class="chips" style="justify-content:center;margin:14px 0">',s=Math.max(1,pg-3),e=Math.min(tp,pg+3);
@@ -203,6 +254,7 @@ async function init(){
  all=r.data||[];render();
  try{var vm=await db.rpc('prog_video_map');window.VM=vm.data||{}}catch(e){window.VM={}}
  try{var v2=await db.rpc('prog_video_map2');if(!v2.error){VM2=v2.data||{};render()}}catch(e){}
+ try{var s2=await db.rpc('prog_status_map2');if(!s2.error){ST2=s2.data||{};render()}}catch(e){}
  var q=await db.rpc('prog_schedule');if(q.error&&location.search.indexOf('debug')>-1)$('list').insertAdjacentHTML('afterend','<div class="s" style="color:#fca5a5">일정 연결 오류: '+esc(q.error.message)+'</div>');if(!q.error){all=all.concat(sched(q.data||[]));all.sort(function(a,b){return(a.stage=='done')-(b.stage=='done')||String(b.updated_at).localeCompare(String(a.updated_at))});render()}
  var c=new URLSearchParams(location.search).get('c');if(c){$('code').value=c;look()}}
 async function look(){var c=$('code').value.trim();$('det').innerHTML='';
