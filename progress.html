@@ -281,7 +281,7 @@ async function telLook(){var t=$('tel').value.trim(),o=$('telres'),ph=PHONE;
  if(d.status=='format'){o.innerHTML='<div class="s">전화번호 형식이 올바르지 않습니다.</div>';return}
  var ids=(d.ids||[]).map(String),l=all.filter(function(x){return ids.indexOf(String(x.id))>-1});
  if(d.status!='ok'||!l.length){o.innerHTML='<div class="s">일치하는 진행 건이 없습니다. 접수 때 알려 주신 번호가 맞는지 확인해 주세요. 문의 '+ph+'</div>';return}
- o.innerHTML=l.map(function(it){return'<div class="card"><div class="s">'+(String(it.id).indexOf('s_')==0?'접수 ':'갱신 ')+esc(dd(it.updated_at))+'</div>'+steps(it)+'<p class="s">출고 예정 '+esc((it.ship_at||'-').replace('T',' '))+'</p></div>'}).join('');
+ o.innerHTML=l.map(function(it){return'<div class="card"><div class="t">'+esc(it.title||'')+'</div><div class="s">'+(String(it.id).indexOf('s_')==0?'접수 ':'갱신 ')+esc(dd(it.updated_at))+'</div>'+steps(it)+'<p class="s">출고 예정 '+esc((it.ship_at||'-').replace('T',' '))+'</p></div>'}).join('');
  $('tel').value=''}
 var _initP=init();
 </script><style>
