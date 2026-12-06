@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>이진주방산업 | 제작 진행현황</title>
+<title>이진주방산업 | 주방설비·산업기계 제작, A/S, 제작 진행현황</title>
+<meta name="description" content="이진주방산업의 주방설비·산업기계 제작 진행현황과 A/S 처리 상황을 확인하세요. 제작 문의 010-2662-3322, A/S 및 기술 문의 010-4273-1972.">
+<link rel="canonical" href="https://yeodonhyeog-creator.github.io/progress/progress.html">
+<meta property="og:type" content="website"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="이진주방산업 | 주방설비·산업기계 제작, A/S, 제작 진행현황"><meta property="og:description" content="이진주방산업의 주방설비·산업기계 제작 진행현황과 A/S 처리 상황을 확인하세요. 제작 문의 010-2662-3322, A/S 및 기술 문의 010-4273-1972."><meta property="og:url" content="https://yeodonhyeog-creator.github.io/progress/progress.html">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "이진주방산업", "url": "https://yeodonhyeog-creator.github.io/progress/progress.html", "email": "fb1234@naver.com", "sameAs": ["https://blog.naver.com/fb1234"], "contactPoint": [{"@type": "ContactPoint", "telephone": "+82-10-2662-3322", "contactType": "customer service"}, {"@type": "ContactPoint", "telephone": "+82-10-4273-1972", "contactType": "technical support"}]}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
 <style>
@@ -49,7 +53,8 @@ table{background:#f8fafc;box-shadow:0 10px 28px #0006}th{background:#12365a;colo
 <div id="det"></div></div>
 <div class="box">✉️ <b>이메일 문의</b> <a href="mailto:fb1234@naver.com">fb1234@naver.com</a></div>
 <div class="box" style="line-height:1.9"><b>본인 진행 기록이 없을 때 문의</b> <a href="tel:01026623322">010-2662-3322</a> (<a href="sms:01026623322">문자 보내기</a>)<br><b>A/S 및 기술 문의</b> <a href="tel:01042731972">010-4273-1972</a> (<a href="sms:01042731972">문자 보내기</a>)<br>문자 남겨 주시면 바로 답변 드리겠습니다.</div>
-<div class="chips" id="cats"></div><div class="chips" id="chips"></div><div class="sc" id="list">불러오는 중…</div></div>
+<div class="chips" id="cats"></div><div class="chips" id="chips"></div><div class="sc" id="list">불러오는 중…</div><section class="box"><h2 style="margin:0 0 6px;font-size:17px">📋 접수·출고·견적 일정</h2><div class="s" style="margin-bottom:8px">내용은 잠겨 있어 일정만 표시됩니다.</div><div class="sc" id="sch">불러오는 중…</div></section><section class="box"><h2 style="margin:0 0 6px;font-size:17px">이진주방산업 제작·A/S 안내</h2><p style="margin:0;line-height:1.8">이진주방산업은 주방설비와 산업기계의 제작 및 A/S 문의를 받습니다. 이 게시판에서 견적, 제작 진행률, 테스트, 출고 예정과 A/S 처리 상황을 회사명·제품명 또는 진행번호로 검색할 수 있습니다.</p></section>
+</div>
 <script>
 var URL_='https://yzgmqbnrsylxrwokrjii.supabase.co',KEY='sb_publishable_s-xgGybt-6N5RLqn_8r6Bw_nRF5yIHG';
 var ST=[['quote','견적완료'],['wait','진행대기'],['doing','진행중'],['test','테스트중'],['ready','출고대기'],['done','완료']];
@@ -92,6 +97,7 @@ async function init(){
  cfg.tech=cfg.tech||'010-4273-1972';cfg.prog=cfg.prog||'010-2662-3322';
  $('ct').innerHTML='<span>📞 기술문의 '+esc(cfg.tech||'-')+'</span><span>📞 진행사항 문의 '+esc(cfg.prog||'-')+'</span><span>📞 제작 문의 '+esc(cfg.make||'-')+'</span>';
  db.rpc('prog_visit',{p_page:'게시판'}).then(function(){});
+ db.rpc('prog_schedule').then(function(q){var e=$('sch');if(q.error){e.textContent='일정을 불러오지 못했습니다.';return}var d=q.data||[];e.innerHTML=d.length?'<table><tr><th>날짜</th><th>시간</th><th>내용</th></tr>'+d.map(function(x){return'<tr><td>'+esc(x.d)+'</td><td>'+esc(x.t)+'</td><td>'+esc(x.title)+'</td></tr>'}).join('')+'</table>':'등록된 일정이 없습니다.'});
  var r=await db.rpc('prog_list');if(r.error){$('list').textContent='불러오지 못했습니다. (서버 설정 확인)';return}
  all=r.data||[];render();
  var c=new URLSearchParams(location.search).get('c');if(c){$('code').value=c;look()}}
