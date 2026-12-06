@@ -20,6 +20,6 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add "$DIR/list.html" "$DIR/sitemap.xml"
+          git add "$DIR/list.html" "$DIR/sitemap-progress.xml"
           git diff --cached --quiet || git commit -m "update progress seo pages"
           git push
