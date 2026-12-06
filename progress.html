@@ -134,7 +134,7 @@ function embed(u){var m;u=u||'';
  if(m=u.match(/(?:tv\.kakao\.com|tv\.daum\.net)\/.*?(?:cliplink|clip|v)\/(\d+)/))return'https://play-tv.kakao.com/embed/player/cliplink/'+m[1];
  if(m=u.match(/play-tv\.kakao\.com\/embed\/player\/cliplink\/(\d+)/))return u;
  if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return'https://player.vimeo.com/video/'+m[1];return''}
-var VM2={},ST2={},ADM='';
+var VM2={},ST2={},SH2={},ADM='';
 var BG={list:[],q:[],cur:'',pl:null,timer:null,off:false,err:0,api:0};
 function ytId(u){var m=(u||'').match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);return m?m[1]:''}
 function bgShuf(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),x=a[i];a[i]=a[j];a[j]=x}return a}
@@ -193,7 +193,7 @@ function bgOp(v){v=Math.max(8,Math.min(70,parseInt(v)||25));$('bgv').style.opaci
 (function(){var v=25;try{v=parseInt(localStorage.getItem('bgop'))||25}catch(e){}bgOp(v)})();
 
 function vidBtn(id,u){var h='';if(u)h+='<button style="margin-top:8px;background:#7c3aed" onclick="tv(\''+id+'\')">▶ 영상 보기</button> ';
- h+='<button style="margin-top:8px;background:#ff9d2e;color:#1c1000;font-weight:700" onclick="admToggle(\''+id+'\')">🔒 영상 링크 등록(관리자)</button><button style="margin-top:8px;background:#ff9d2e;color:#1c1000;font-weight:700" onclick="stToggle(\''+id+'\')">🔒 상태 변경(관리자)</button><div id="v_'+id+'"></div><div id="a_'+id+'" style="display:none;margin-top:8px"></div><div id="sa_'+id+'" style="display:none;margin-top:8px"></div>';return h}
+ h+='<button style="margin-top:8px;background:#ff9d2e;color:#1c1000;font-weight:700" onclick="admToggle(\''+id+'\')">🔒 영상 링크 등록(관리자)</button><button style="margin-top:8px;background:#ff9d2e;color:#1c1000;font-weight:700" onclick="stToggle(\''+id+'\')">🔒 상태 변경(관리자)</button><button style="margin-top:8px;background:#ff9d2e;color:#1c1000;font-weight:700" onclick="shToggle(\''+id+'\')">🔒 출고일 변경(관리자)</button><div id="v_'+id+'"></div><div id="a_'+id+'" style="display:none;margin-top:8px"></div><div id="sa_'+id+'" style="display:none;margin-top:8px"></div><div id="sh_'+id+'" style="display:none;margin-top:8px"></div>';return h}
 function admToggle(id){var el=$('a_'+id);if(el.style.display=='block'){el.style.display='none';return}
  var it=all.filter(function(x){return x.id==id})[0]||{};
  el.style.display='block';el.innerHTML='<div class="card" style="padding:10px"><div class="s">유튜브·네이버TV·카카오TV(다음)·비메오 링크를 넣고 저장하세요. 비우고 저장하면 삭제됩니다.</div>'
@@ -207,6 +207,19 @@ async function admSave(id){var u=$('au_'+id).value.trim(),p=$('ap_'+id).value,m=
  var r=await db.rpc('prog_video_set',{p_id:id,p_url:u,p_pw:p});
  if(r.error){m.textContent=/password|비밀번호/i.test(r.error.message||'')?'비밀번호가 맞지 않습니다.':'저장하지 못했습니다. (서버 설정 확인)';return}
  ADM=p;if(u)VM2[id]=u;else VM2[id]='';render()}
+function shToggle(id){var el=$('sh_'+id);if(el.style.display=='block'){el.style.display='none';return}
+ var it=all.filter(function(x){return x.id==id})[0]||{};
+ el.style.display='block';el.innerHTML='<div class="card" style="padding:10px"><div class="s">새 출고일을 선택하고 저장하세요. 추가 수정 요청 등으로 일정이 늘어나면 날짜를 바꿔 저장하면 진행 단계가 새 날짜에 맞춰 자동 계산됩니다. 비우고 저장하면 원래 출고일로 돌아갑니다.</div>'
+ +'<input id="shd_'+id+'" type="date" value="'+esc(String(it.ship_at||'').slice(0,10))+'" style="margin-top:6px"><br>'
+ +'<input id="shp_'+id+'" type="password" placeholder="관리자 비밀번호" value="'+esc(ADM)+'" autocomplete="off" style="width:200px;margin-top:6px"> '
+ +'<button onclick="shSave(\''+id+'\')">저장</button><div id="shm_'+id+'" class="s" style="margin-top:6px"></div></div>'}
+async function shSave(id){var d=$('shd_'+id).value.trim(),p=$('shp_'+id).value,m=$('shm_'+id);
+ if(d&&!/^\d{4}-\d\d-\d\d$/.test(d)){m.textContent='날짜 형식이 올바르지 않습니다.';return}
+ if(!p){m.textContent='관리자 비밀번호를 입력해 주세요.';return}
+ m.textContent='저장 중…';
+ var r;try{r=await db.rpc('prog_ship_set',{p_id:id,p_date:d,p_pw:p})}catch(e){r={error:e}}
+ if(!r||r.error){m.textContent=/password|비밀번호/i.test((r&&r.error&&r.error.message)||'')?'비밀번호가 맞지 않습니다.':'저장하지 못했습니다. (서버에 출고일 저장 설정이 필요합니다)';return}
+ ADM=p;if(d)SH2[id]=d;else delete SH2[id];render()}
 function wm(){return'문의 '+PHONE}
 function steps(it){var i=idx(it.stage),h='<div class="steps">';
  ST.forEach(function(x,k){h+='<i class="'+(k<i||it.stage=='done'?'d':k==i?'c':'')+'"></i>'});
@@ -220,7 +233,7 @@ function tv(id,u){var el=$('v_'+id);if(el.innerHTML){el.innerHTML='';return}
  '<p><a href="'+esc(it.video_url)+'" target="_blank" rel="noopener">🔗 영상/블로그 새 창으로 열기</a><br><span class="s">'+wm()+'</span></p>'+cb}
 function stats(){var n=all.length,d=all.filter(function(i){return i.stage=='doing'}).length,f=all.filter(function(i){return i.stage=='done'}).length;
  $('kp').innerHTML='<div><b>'+n+'</b><span>전체 등록</span></div><div><b>'+d+'</b><span>제작 진행중</span></div><div><b>'+f+'</b><span>출고 완료</span></div>'}
-function render(){all.forEach(function(i){if(VM2[i.id]!==undefined)i.video_url=VM2[i.id]});stApply();bgSet();stats();
+function render(){all.forEach(function(i){if(VM2[i.id]!==undefined)i.video_url=VM2[i.id];if(i._s0===undefined)i._s0=i.ship_at;i.ship_at=SH2[i.id]||i._s0});stApply();bgSet();stats();
  $('chips').innerHTML=[['all','전체']].concat([['intake','접수']],ST).map(function(x){var n=x[0]=='all'?all.length:all.filter(function(i){return mt(i,x[0])}).length;
   return'<button class="'+(flt==x[0]?'on':'')+'" onclick="flt=\''+x[0]+'\';pg=1;render()">'+x[1]+' '+n+'</button>'}).join('');
  $('cats').innerHTML=['전체','제작','A/S','불편사항'].map(function(c){return'<button class="'+(cat==c?'on':'')+'" onclick="cat=\''+c+'\';pg=1;render()">'+c+' '+all.filter(function(i){return c=='전체'||kind(i.title)==c}).length+'</button>'}).join('');
@@ -266,7 +279,8 @@ async function init(){
  all=r.data||[];render();
  try{var vm=await db.rpc('prog_video_map');window.VM=vm.data||{}}catch(e){window.VM={}}
  try{var v2=await db.rpc('prog_video_map2');if(!v2.error){VM2=v2.data||{};render()}}catch(e){}
- try{var s2=await db.rpc('prog_status_map2');if(!s2.error){ST2=s2.data||{};render()}}catch(e){}
+ try{var h2=await db.rpc('prog_ship_map2');if(!h2.error){SH2=h2.data||{};render()}}catch(e){}
+  try{var s2=await db.rpc('prog_status_map2');if(!s2.error){ST2=s2.data||{};render()}}catch(e){}
  var q=await db.rpc('prog_schedule');if(q.error&&location.search.indexOf('debug')>-1)$('list').insertAdjacentHTML('afterend','<div class="s" style="color:#fca5a5">일정 연결 오류: '+esc(q.error.message)+'</div>');if(!q.error){all=all.concat(sched(q.data||[]));all.sort(function(a,b){return(a.stage=='done')-(b.stage=='done')||String(b.updated_at).localeCompare(String(a.updated_at))});render()}
  var c=new URLSearchParams(location.search).get('c');if(c){$('code').value=c;look()}}
 async function look(){var c=$('code').value.trim();$('det').innerHTML='';
