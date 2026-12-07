@@ -4,7 +4,7 @@
 <meta name="description" content="이진주방산업의 주방설비·산업기계 제작 진행현황과 A/S 처리 상황을 확인하세요. 제작·A/S·기술 문의 010-2662-3322.">
 <link rel="canonical" href="https://yeodonhyeog-creator.github.io/progress/progress.html">
 <meta property="og:type" content="website"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="이진주방산업 | 주방설비·산업기계 제작, A/S, 제작 진행현황"><meta property="og:description" content="이진주방산업의 주방설비·산업기계 제작 진행현황과 A/S 처리 상황을 확인하세요. 제작·A/S·기술 문의 010-2662-3322."><meta property="og:url" content="https://yeodonhyeog-creator.github.io/progress/progress.html">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "이진주방산업", "url": "https://yeodonhyeog-creator.github.io/progress/progress.html", "email": "fb1234@naver.com", "sameAs": ["https://blog.naver.com/2jineng", "https://www.youtube.com/@%EC%9D%B4%EC%A7%84%EC%A3%BC%EB%B0%A9%EC%82%B0%EC%97%85-g6t/shorts"], "contactPoint": [{"@type": "ContactPoint", "telephone": "+82-10-2662-3322", "contactType": "customer service"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "이진주방산업", "url": "https://yeodonhyeog-creator.github.io/progress/progress.html", "email": "fb1234@naver.com", "sameAs": ["https://blog.naver.com/2jineng", "https://www.youtube.com/@%EC%9D%B4%EC%A7%84%EC%A3%BC%EB%B0%A9%EC%82%B0%EC%97%85-g6t/shorts"], "contactPoint": [{"@type": "ContactPoint", "telephone": "+82-10-2662-3322", "contactType": "customer service"}, {"@type": "ContactPoint", "telephone": "+82-10-4273-1972", "contactType": "technical support"}]}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
 <style>
@@ -281,7 +281,7 @@ function row(id){hideHov();open_=open_==id?'':id;render();if(open_==id){var it=a
 async function init(){
  var s=await db.from('prog_settings').select('*');(s.data||[]).forEach(function(r){cfg[r.k]=r.v});
  
- $('ct').innerHTML='<span>📞 문의 <a href="tel:'+PHONE.replace(/[^0-9+]/g,'')+'">'+PHONE+'</a></span><small>✉️ <a href="mailto:fb1234@naver.com">fb1234@naver.com</a></small>';
+ $('ct').innerHTML='<span>📞 문의 <a href="tel:'+PHONE.replace(/[^0-9+]/g,'')+'">'+PHONE+'</a></span><span>🛠 기술 문의 <a href="tel:01042731972">010-4273-1972</a></span><small>✉️ <a href="mailto:fb1234@naver.com">fb1234@naver.com</a></small>';
  db.rpc('prog_visit',{p_page:'게시판'}).then(function(){});
  var r=await db.rpc('prog_list');if(r.error){$('list').textContent='불러오지 못했습니다. (서버 설정 확인)';return}
  all=r.data||[];render();
