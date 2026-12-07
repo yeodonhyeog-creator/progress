@@ -270,7 +270,7 @@ function hs(s){var h=2166136261;s=String(s);for(var i=0;i<s.length;i++){h^=s.cha
 function gen(sid){var h=hs(sid),g=GP[(h>>>3)%GP.length];return{company:'###'.slice(0,2+h%2)+g[0],product:g[1][(h>>>7)%g[1].length]}}
 function mt(i,f){return f=='intake'?!!i.lbl:i.stage==f&&!(f=='wait'&&i.lbl)}
 var DFLT_UNTIL='2026-12-06';/* 이 날짜까지 접수된 기존 건만 기본기간 자동진행, 이후 건은 출고일을 기재 */
-function sched(a){var today=day(new Date());return a.map(function(x){var g=gen(x.sid),co=x.company||g.company,pr=x.product||g.product,st=x.stage,lb='';
+function sched(a){var today=day(new Date());return a.map(function(x){var g=gen(x.sid),pm=/공개표시:\s*(.*?)\s*\/\s*(.*)/.exec(x.memo||x.note||''),co=x.company||(pm&&pm[1])||g.company,pr=x.product||(pm&&pm[2])||g.product,st=x.stage,lb='';
  if(!st){var rd=new Date(String(x.recv||'').slice(0,10)),lim=new Date(isNaN(rd)?0:dflEnd(rd.getTime(),pr+' '+(x.items||'')));if(!isNaN(rd)&&new Date(today)>=lim)st='done';else if(x.kind=='quotecal')st='quote';else if(x.ship&&x.ship.slice(0,10)<today)st='done';else{st='wait';lb='접수'}}
  return{dflt:!x.stage&&!x.ship&&String(x.recv||'').slice(0,10)<=DFLT_UNTIL,id:'s_'+x.sid,title:pr,company_masked:co,stage:st,percent:x.percent||0,ship_at:x.ship||'',video_url:(window.VM||{})[x.sid]||'',updated_at:x.recv,lbl:lb,region:x.region||'',items:x.items||'',ref:x.ref||'',note:x.note||''}})}
 function dd(t){return/^\d{4}-\d\d-\d\d$/.test(t||'')?t:day(t)}
