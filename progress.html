@@ -290,7 +290,7 @@ async function init(){
  try{var h2=await db.rpc('prog_ship_map2');if(!h2.error){SH2=h2.data||{};render()}}catch(e){}
   try{var s2=await db.rpc('prog_status_map2');if(!s2.error){ST2=s2.data||{};render()}}catch(e){}
  try{var pu=await db.rpc('prog_pub_map');window.PUB=(pu&&!pu.error&&pu.data)||{}}catch(e){window.PUB={}}
- var q=await db.rpc('prog_schedule');if(q.error&&location.search.indexOf('debug')>-1)$('list').insertAdjacentHTML('afterend','<div class="s" style="color:#fca5a5">일정 연결 오류: '+esc(q.error.message)+'</div>');if(!q.error){all=all.concat(sched(q.data||[]));all.sort(function(a,b){return(a.stage=='done')-(b.stage=='done')||String(b.updated_at).localeCompare(String(a.updated_at))});render()}
+ var q=await db.rpc('prog_schedule');if(q.error&&location.search.indexOf('debug')>-1)$('list').insertAdjacentHTML('afterend','<div class="s" style="color:#fca5a5">일정 연결 오류: '+esc(q.error.message)+'</div>');if(!q.error){all=all.concat(sched(q.data||[]));all.sort(function(a,b){return dd(b.updated_at).localeCompare(dd(a.updated_at))||String(b.updated_at).localeCompare(String(a.updated_at))||String(b.id).localeCompare(String(a.id))});render()}
  var c=new URLSearchParams(location.search).get('c');if(c){$('code').value=c;look()}}
 async function look(){var c=$('code').value.trim();$('det').innerHTML='';
  if(!/^[A-Za-z0-9]{8}$/.test(c)){kw=c.toLowerCase();pg=1;render();return}
