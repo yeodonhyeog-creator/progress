@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>화물 접수 양식</title>
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--tx:#1e293b;--mute:#64748b;--bd:#cbd5e1;--pri:#1d4ed8;--priTx:#fff;--ok:#15803d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root:not([data-theme="light"]){}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--card:#1e293b;--tx:#e2e8f0;--mute:#94a3b8;--bd:#475569;--pri:#3b82f6;--ok:#4ade80}}
+:root[data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--tx:#e2e8f0;--mute:#94a3b8;--bd:#475569;--pri:#3b82f6;--ok:#4ade80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+main{max-width:720px;margin:0 auto;padding:14px}
+h1{font-size:19px;margin:6px 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:14px;margin:0 0 10px;color:var(--mute)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f{grid-column:span 2}.h{grid-column:span 1}
+label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:60px;resize:vertical}
+button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:9px 12px;border-radius:8px;cursor:pointer}
+button.p{background:var(--pri);color:var(--priTx);border-color:var(--pri)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1;min-width:110px}
+pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px dashed var(--bd);border-radius:8px;padding:10px;margin:0 0 10px;font:inherit}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--bd);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px;display:flex;gap:4px;align-items:center}
+.chip button{padding:2px 8px;font-size:12px}
+.note{font-size:12px;color:var(--mute);margin:8px 0 0}
+#msg{color:var(--ok);font-size:13px;min-height:20px;margin-top:6px}
+.hist{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--bd);font-size:13px}
+.hist:first-child{border-top:0}
+</style>
+</head>
+<body>
+<main>
+<h1>🚚 화물 접수 양식</h1>
+
+<div class="card">
+<h2>접수처</h2>
+<div class="g">
+<div class="f"><label>접수 문자·전화 번호 (전국화물24시에서 안내받은 번호)</label><input id="to" inputmode="tel" placeholder="010-0000-0000"></div>
+<div class="f"><label>회사명 / 담당자 (내 정보)</label><input id="me" placeholder="이진주방산업 / 홍길동 010-0000-0000"></div>
+</div>
+</div>
+
+<div class="card">
+<h2>자주 쓰는 장소</h2>
+<div class="chips" id="favs"></div>
+<p class="note" id="favNote">아래 상차지·하차지를 입력하고 ★저장을 누르면 여기에 쌓입니다.</p>
+</div>
+
+<div class="card">
+<h2>상차 / 하차</h2>
+<div class="g">
+<div class="f"><label>상차지 주소</label><input id="from" placeholder="예) 경북 구미시 ..."></div>
+<div class="h"><label>상차 일시</label><input id="fromT" placeholder="오늘 15시 / 12/10 오전"></div>
+<div class="h"><label>상차 연락처</label><input id="fromP" inputmode="tel"></div>
+<div class="f"><button type="button" onclick="saveFav('from')">★ 상차지 저장</button></div>
+<div class="f"><label>하차지 주소</label><input id="to2" placeholder="예) 경기 화성시 ..."></div>
+<div class="h"><label>하차 일시</label><input id="toT" placeholder="도착 즉시 / 12/11 오전"></div>
+<div class="h"><label>하차 연락처</label><input id="toP" inputmode="tel"></div>
+<div class="f"><button type="button" onclick="saveFav('to2')">★ 하차지 저장</button></div>
+</div>
+</div>
+
+<div class="card">
+<h2>화물 / 차량</h2>
+<div class="g">
+<div class="f"><label>품목</label><input id="item" placeholder="예) 주방 설비 (싱크대, 작업대)"></div>
+<div class="h"><label>중량 / 크기 / 수량</label><input id="size" placeholder="예) 500kg, 팔레트 2개"></div>
+<div class="h"><label>차량 톤수</label>
+<select id="ton"><option>1톤</option><option>다마스</option><option>라보</option><option>1.4톤</option><option>2.5톤</option><option>3.5톤</option><option>5톤</option><option>8톤</option><option>11톤</option><option>직접 협의</option></select></div>
+<div class="h"><label>차량 종류</label>
+<select id="body"><option>카고</option><option>윙바디</option><option>탑차</option><option>냉동/냉장</option><option>호루</option><option>무관</option></select></div>
+<div class="h"><label>운임 (희망 금액)</label><input id="fee" placeholder="예) 15만원 / 협의"></div>
+<div class="h"><label>결제 방식</label>
+<select id="pay"><option>선불</option><option>착불</option><option>인수증</option><option>세금계산서</option><option>카드</option></select></div>
+<div class="f"><label>요청사항</label><textarea id="note" placeholder="예) 지게차 상차 가능 / 하차는 수작업 / 파손주의"></textarea></div>
+</div>
+</div>
+
+<div class="card">
+<h2>접수 문구 (자동 생성)</h2>
+<pre id="out"></pre>
+<div class="row">
+<button class="p" onclick="doCopy()">📋 복사</button>
+<button class="p" onclick="doSms()">💬 문자 보내기</button>
+<button onclick="doShare()">📤 카톡·공유</button>
+<button onclick="doRecord()">🗂 이력에 저장</button>
+</div>
+<div id="msg"></div>
+<p class="note">전국화물24시 홈페이지·카카오톡 채널·전화 접수 모두 이 문구를 붙여넣거나 읽어 주시면 됩니다. 문자 버튼은 휴대폰에서 문자 앱이 열립니다.</p>
+</div>
+
+<div class="card">
+<h2>최근 접수 이력</h2>
+<div id="hist"></div>
+<div class="row" style="margin-top:8px"><button onclick="resetForm()">새로 작성</button></div>
+</div>
+</main>
+<script>
+var IDS=['to','me','from','fromT','fromP','to2','toT','toP','item','size','ton','body','fee','pay','note'];
+var $=function(i){return document.getElementById(i)};
+function ld(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function val(){var o={};IDS.forEach(function(i){o[i]=$(i).value.trim()});return o}
+function text(){
+  var v=val(),L=['[화물 접수]'];
+  if(v.me)L.push('접수자: '+v.me);
+  L.push('상차: '+(v.from||'-')+(v.fromT?' / '+v.fromT:'')+(v.fromP?' / '+v.fromP:''));
+  L.push('하차: '+(v.to2||'-')+(v.toT?' / '+v.toT:'')+(v.toP?' / '+v.toP:''));
+  L.push('품목: '+(v.item||'-')+(v.size?' ('+v.size+')':''));
+  L.push('차량: '+v.ton+' '+v.body);
+  L.push('운임: '+(v.fee||'협의')+' / '+v.pay);
+  if(v.note)L.push('요청: '+v.note);
+  return L.join('\n');
+}
+function render(){$('out').textContent=text();var v=val(),s={};IDS.forEach(function(i){s[i]=v[i]});sv('cf_draft',s)}
+function say(m){$('msg').textContent=m;setTimeout(function(){$('msg').textContent=''},3500)}
+function doCopy(){
+  var t=text();
+  function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');say('복사했습니다. 붙여넣기 하세요.')}catch(e){say('복사 실패: 문구를 길게 눌러 직접 복사하세요.')}a.remove()}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){say('복사했습니다. 붙여넣기 하세요.')},fb)}else fb()
+}
+function doSms(){
+  var n=$('to').value.replace(/[^0-9+]/g,'');
+  if(!n){say('위에 접수처 번호를 먼저 입력하세요.');$('to').focus();return}
+  var sep=/iPhone|iPad/.test(navigator.userAgent)?'&':'?';
+  location.href='sms:'+n+sep+'body='+encodeURIComponent(text());
+}
+function doShare(){
+  var t=text();
+  if(navigator.share){navigator.share({text:t}).catch(function(){})}else{doCopy()}
+}
+function doRecord(){
+  var h=ld('cf_hist',[]);h.unshift({t:Date.now(),d:val()});sv('cf_hist',h.slice(0,20));renderHist();say('이력에 저장했습니다.')
+}
+function renderHist(){
+  var h=ld('cf_hist',[]),b=$('hist');b.textContent='';
+  if(!h.length){b.innerHTML='<p class="note">아직 없습니다.</p>';return}
+  h.forEach(function(x,i){
+    var r=document.createElement('div');r.className='hist';
+    var d=new Date(x.t),s=(d.getMonth()+1)+'/'+d.getDate()+' '+(x.d.from||'-').slice(0,12)+' → '+(x.d.to2||'-').slice(0,12)+' · '+x.d.ton;
+    var sp=document.createElement('span');sp.textContent=s;
+    var bt=document.createElement('button');bt.textContent='불러오기';
+    bt.onclick=function(){fill(x.d);say('불러왔습니다.')};
+    r.appendChild(sp);r.appendChild(bt);b.appendChild(r)
+  })
+}
+function fill(o){IDS.forEach(function(i){if(o[i]!==undefined)$(i).value=o[i]});render()}
+function resetForm(){['from','fromT','fromP','to2','toT','toP','item','size','fee','note'].forEach(function(i){$(i).value=''});render()}
+function saveFav(id){
+  var a=$(id).value.trim();if(!a){say('주소를 먼저 입력하세요.');return}
+  var p=$(id==='from'?'fromP':'toP').value.trim(),f=ld('cf_favs',[]);
+  if(!f.some(function(x){return x.a===a}))f.push({a:a,p:p});
+  sv('cf_favs',f);renderFavs();say('저장했습니다.')
+}
+function renderFavs(){
+  var f=ld('cf_favs',[]),b=$('favs');b.textContent='';
+  $('favNote').style.display=f.length?'none':'block';
+  f.forEach(function(x,i){
+    var c=document.createElement('span');c.className='chip';
+    var n=document.createElement('span');n.textContent=x.a.slice(0,14);c.appendChild(n);
+    [['상차','from','fromP'],['하차','to2','toP']].forEach(function(k){
+      var bt=document.createElement('button');bt.textContent=k[0];
+      bt.onclick=function(){$(k[1]).value=x.a;$(k[2]).value=x.p;render()};c.appendChild(bt)
+    });
+    var del=document.createElement('button');del.textContent='✕';
+    del.onclick=function(){f.splice(i,1);sv('cf_favs',f);renderFavs()};c.appendChild(del);
+    b.appendChild(c)
+  })
+}
+IDS.forEach(function(i){$(i).addEventListener('input',render);$(i).addEventListener('change',render)});
+fill(ld('cf_draft',{}));renderFavs();renderHist();render();
+</script>
+</body>
+</html>
