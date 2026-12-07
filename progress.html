@@ -21,6 +21,7 @@ button{cursor:pointer;border:0;border-radius:6px;padding:9px 14px;font-weight:70
 .lb{display:flex;justify-content:space-between;font-size:11px;color:#64748b}.lb b{color:#2563eb}
 .pb{height:10px;background:#e2e8f0;border-radius:5px;overflow:hidden;margin:6px 0}.pb div{height:100%;background:#f59e0b}
 .vid{position:relative;margin-top:10px;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}.vid iframe{width:100%;height:100%;border:0}
+.hvp{position:fixed;z-index:60;border-radius:8px;overflow:hidden;background:#000;box-shadow:0 12px 40px #000a}
 .wm{position:absolute;left:8px;bottom:34px;right:8px;color:#fff;opacity:.4;font-size:11px;line-height:1.5;pointer-events:none;text-shadow:0 0 3px #000}
 .tl div{border-left:3px solid #2563eb;padding:2px 0 8px 10px;font-size:13px}
 table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}th,td{padding:10px 6px;border-bottom:1px solid #e2e8f0;text-align:left}th{background:#e2e8f0}tr.r{cursor:pointer}.sc{overflow-x:auto}
@@ -245,7 +246,7 @@ function render(){all.forEach(function(i){if(VM2[i.id]!==undefined)i.video_url=V
  var l=all.filter(function(i){return(cat=='전체'||kind(i.title)==cat)&&(flt=='all'||mt(i,flt))&&(i.title+' '+(i.region||'')).toLowerCase().indexOf(kw)>-1});
  var tp=Math.max(1,Math.ceil(l.length/PS));if(pg>tp)pg=tp;var off=(pg-1)*PS,full=l;l=l.slice(off,off+PS);
  $('list').innerHTML=full.length?'<table><tr><th>번호</th><th>날짜</th><th>지역</th><th>회사명</th><th>제목</th><th>작업 현황</th><th>예상 출고 일시</th></tr>'+l.map(function(it,n){
-  var h='<tr class="r" onclick="row(\''+it.id+'\')"><td>'+(full.length-off-n)+'</td><td>'+esc(dd(it.updated_at))+'</td><td>'+esc(it.region||'-')+'</td><td>'+esc(it.company_masked||'')+'</td><td>'+esc(it.title)+(it.video_url?' ▶':'')+'</td><td>'+(it.xlbl?esc(it.xlbl):(it.lbl||lab(it.title,idx(it.stage))))+((it.stage=='doing'||it.auto)?' '+it.percent+'%':'')+'</td><td>'+esc((it.ship_at||'-').replace('T',' '))+'</td></tr>';
+  var h='<tr class="r" data-id="'+esc(it.id)+'" onclick="row(\''+it.id+'\')"><td>'+(full.length-off-n)+'</td><td>'+esc(dd(it.updated_at))+'</td><td>'+esc(it.region||'-')+'</td><td>'+esc(it.company_masked||'')+'</td><td>'+esc(it.title)+(it.video_url?' ▶':'')+'</td><td>'+(it.xlbl?esc(it.xlbl):(it.lbl||lab(it.title,idx(it.stage))))+((it.stage=='doing'||it.auto)?' '+it.percent+'%':'')+'</td><td>'+esc((it.ship_at||'-').replace('T',' '))+'</td></tr>';
   if(open_==it.id)h+='<tr><td colspan="7">'+steps(it)+det(it)+'<div class="s">갱신 '+day(it.updated_at)+'</div>'+vidBtn(it.id,it.video_url)+'</td></tr>';
   return h}).join('')+'</table>'+pager(tp):'<div class="card">검색 결과가 없습니다.<br>본인 진행 건이 보이지 않는 경우, 공개·비공개 요청이 없을 시 관리자의 판단에 따라 처리하므로 비공개 상태일 수 있습니다.<br>공개를 원하시면 <a href="tel:01026623322">010-2662-3322</a> 로 전화 또는 문자 등으로 요청해 주세요. (<a href="sms:01026623322">문자 보내기</a>)</div>'}
 function pager(tp){if(tp<2)return'';var h='<div class="chips" style="justify-content:center;margin:14px 0">',s=Math.max(1,pg-3),e=Math.min(tp,pg+3);
@@ -276,7 +277,7 @@ function sched(a){var today=day(new Date());return a.map(function(x){var g=gen(x
  return{dflt:!x.stage&&!x.ship&&String(x.recv||'').slice(0,10)<=DFLT_UNTIL,id:'s_'+x.sid,title:pr,company_masked:co,stage:st,percent:x.percent||0,ship_at:x.ship||'',video_url:(window.VM||{})[x.sid]||'',updated_at:x.recv,lbl:lb,region:x.region||'',items:x.items||'',ref:x.ref||'',note:x.note||''}})}
 function dd(t){return/^\d{4}-\d\d-\d\d$/.test(t||'')?t:day(t)}
 function det(it){var h='';if(it.ref)h+='<div class="s">견적번호 '+esc(it.ref)+'</div>';if(it.items)h+='<ul>'+it.items.split('\n').map(function(i){return'<li>'+esc(i)+'</li>'}).join('')+'</ul>';if(it.note)h+='<p>📝 '+esc(it.note)+'</p>';return h}
-function row(id){open_=open_==id?'':id;render()}
+function row(id){hideHov();open_=open_==id?'':id;render();if(open_==id){var it=all.filter(function(x){return x.id==id})[0];if(it&&it.video_url)tv(id)}}
 async function init(){
  var s=await db.from('prog_settings').select('*');(s.data||[]).forEach(function(r){cfg[r.k]=r.v});
  
@@ -315,6 +316,22 @@ async function telLook(){var t=$('tel').value.trim(),o=$('telres'),ph=PHONE;
  if(d.status!='ok'||!l.length){o.innerHTML='<div class="s">조회되는 진행 건이 없습니다.<br>접수 때 알려 주신 번호가 맞는지 확인해 주세요. 번호가 맞는데도 조회되지 않는 경우, 공개·비공개 요청이 없을 시 관리자의 판단에 따라 처리하므로 비공개 상태일 수 있습니다.<br>공개를 원하시면 <a href="tel:01026623322" style="color:#0b63b6;font-weight:800">'+ph+'</a> 로 전화 또는 문자 등으로 요청해 주세요.</div>';return}
  o.innerHTML=l.map(function(it){return'<div class="card"><div class="t">'+esc(it.title||'')+'</div><div class="s">'+(String(it.id).indexOf('s_')==0?'접수 ':'갱신 ')+esc(dd(it.updated_at))+'</div>'+steps(it)+'<p class="s">출고 예정 '+esc((it.ship_at||'-').replace('T',' '))+'</p></div>'}).join('');
  $('tel').value=''}
+/* 영상이 있는 줄: 마우스를 올리면 영상 미리보기(펼침), 치우면 사라짐, 클릭하면 아래로 펼침 */
+var HV={t:null,id:'',el:null};
+function hovOK(){return !!(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches)}
+function hideHov(){clearTimeout(HV.t);HV.id='';if(HV.el){HV.el.remove();HV.el=null}}
+function hovSrc(e){if(/youtube\.com\/embed\//.test(e))return e+'?autoplay=1&mute=1&playsinline=1&rel=0';if(/vimeo\.com/.test(e))return e+'?autoplay=1&muted=1';return e}
+function showHov(id,tr){var it=all.filter(function(x){return x.id==id})[0];if(!it||!it.video_url||open_==id)return;var e=embed(it.video_url);if(!e)return;hideHov();HV.id=id;
+ var d=document.createElement('div');d.className='hvp';d.innerHTML='<div class="vid" style="margin:0"><iframe src="'+esc(hovSrc(e))+'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="wm">'+wm()+'</div></div>';
+ document.body.appendChild(d);HV.el=d;
+ var r=tr.getBoundingClientRect(),w=Math.min(480,innerWidth-24),h=w*9/16;d.style.width=w+'px';
+ var top=r.bottom+6;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-6);
+ d.style.top=top+'px';d.style.left=Math.max(8,Math.min(r.left+40,innerWidth-w-8))+'px';
+ d.onmouseenter=function(){clearTimeout(HV.t)};d.onmouseleave=function(){HV.t=setTimeout(hideHov,150)}}
+(function(){var L=$('list');if(!L)return;
+ L.addEventListener('mouseover',function(ev){if(!hovOK())return;var tr=ev.target.closest&&ev.target.closest('tr.r');if(!tr||!tr.dataset.id)return;var id=tr.dataset.id;clearTimeout(HV.t);if(HV.id==id)return;HV.t=setTimeout(function(){showHov(id,tr)},250)});
+ L.addEventListener('mouseout',function(ev){var tr=ev.target.closest&&ev.target.closest('tr.r');if(!tr)return;var to=ev.relatedTarget;if(to&&tr.contains(to))return;clearTimeout(HV.t);if(HV.el)HV.t=setTimeout(hideHov,150)});
+ window.addEventListener('scroll',hideHov,{passive:true})})();
 var _initP=init();
 </script><style>
 /* ===== 문의 채팅: 스마트팩토리 · 청사진 · 용접 불꽃 ===== */
