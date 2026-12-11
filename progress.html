@@ -420,4 +420,10 @@ var _initP=init();
   if(!staffSeen&&!telSent&&!nudged){nudged=true;setTimeout(function(){if(!staffSeen&&!telSent&&!dead)sys('직원이 현재 바쁜 것 같습니다. 아래 연락처 칸에 번호를 남기고 메시지를 한 번 더 보내 주시면 확인 후 연락드리겠습니다.')},45000)}}
 })();
 </script>
+<script>
+/* 주소 뒤에 #chat 이 붙어 있으면 접속 즉시 문의 채팅창 열기 */
+(function(){function go(){if(location.hash==='#chat'&&window.iqOpen&&document.getElementById('iq_pn')&&document.getElementById('iq_pn').style.display!=='flex')window.iqOpen()}
+if(document.readyState==='complete')setTimeout(go,300);else window.addEventListener('load',function(){setTimeout(go,300)});
+window.addEventListener('hashchange',go)})();
+</script>
 </body></html>
