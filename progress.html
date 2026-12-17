@@ -414,6 +414,10 @@ var _initP=init();
 #iq_pn input::placeholder{color:#7fa3c2}
 #iq_pn input:focus{outline:none;border-color:var(--sp);box-shadow:0 0 0 3px #ff9d2e33}
 #iq_in button{flex:none;padding:0 18px;border:0;border-radius:8px;font:inherit;font-weight:800;font-size:14px;color:#1c1000;cursor:pointer;background:linear-gradient(135deg,#ffb54f,#ff9d2e);box-shadow:0 4px 14px #ff9d2e55;transition:transform .15s,box-shadow .15s}
+#iq_in #iq_ph{padding:0 12px;font-size:18px;background:#0d2640;border:1px solid #6fd3ff44;box-shadow:none}
+#iq_in button:disabled{opacity:.5;cursor:wait}
+.iq_m a{color:inherit;text-decoration:underline;word-break:break-all}
+.iq_m img{display:block;max-width:100%;max-height:240px;border-radius:8px}
 #iq_in button:hover{transform:translateY(-1px);box-shadow:0 6px 18px #ff9d2e88}
 #iq_btn:focus-visible,#iq_pn button:focus-visible{outline:3px solid var(--sp);outline-offset:2px}
 #iq_log .wl{text-align:left;color:#cfeaff;padding:13px 15px;line-height:1.6;border-style:solid;border-color:#6fd3ff44}
@@ -426,7 +430,7 @@ var _initP=init();
 <div id="iq_pn"><header><div class="lg" aria-hidden="true">이진</div><div class="tt"><b>이진주방산업</b><small><i class="on"></i>문의 접수 중 · 주방설비·산업기계 제작</small></div><button onclick="iqClose()" aria-label="닫기">✕</button></header>
 <div id="iq_log"></div>
 <div id="iq_info"><input id="iq_name" placeholder="성함/업체명" maxlength="30"><input id="iq_tel" placeholder="연락처 (선택)" maxlength="20" inputmode="tel"></div>
-<div id="iq_in"><input id="iq_txt" placeholder="문의 내용을 입력하세요" maxlength="1000" onkeydown="if(event.key=='Enter')iqSend()"><button onclick="iqSend()">전송</button></div></div>
+<div id="iq_in"><input type="file" id="iq_file" accept="image/*" hidden onchange="iqPhoto(this)"><button type="button" id="iq_ph" onclick="document.getElementById('iq_file').click()" aria-label="사진 보내기" title="사진 보내기">📷</button><input id="iq_txt" placeholder="문의 내용을 입력하세요" maxlength="1000" onkeydown="if(event.key=='Enter')iqSend()"><button onclick="iqSend()">전송</button></div></div>
 <script>
 (function(){
  var iqdb=supabase.createClient('https://qabrelgdencnuicsxsnk.supabase.co','sb_publishable_E7ncnVoccs3RxcZNO6ywXA_Ii05_l_L',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}),tok,last=0,timer=null,joined=false,dead=false,busy=false,staffSeen=false,telSent='',nameSent='',nudged=false,lastStaffAt=0,rt=null,remindN=0;
@@ -434,11 +438,38 @@ var _initP=init();
  if(!tok||!/^[A-Za-z0-9]{16,64}$/.test(tok)){var u=crypto.getRandomValues(new Uint8Array(20));tok=Array.from(u).map(function(n){return'abcdefghijkmnpqrstuvwxyz23456789'[n%32]}).join('');try{localStorage.setItem('inq_tok',tok)}catch(e){}}
  try{var sn=localStorage.getItem('inq_name');if(sn)document.getElementById('iq_name').value=sn;var st=localStorage.getItem('inq_tel');if(st)document.getElementById('iq_tel').value=st}catch(e){}
  function L(){return document.getElementById('iq_log')}
- function add(m){var d=document.createElement('div');d.className='iq_m '+(m.staff?'st':'me');d.textContent=m.body;
+ function add(m){var d=document.createElement('div');d.className='iq_m '+(m.staff?'st':'me');fill(d,String(m.body));
   var t=document.createElement('i');t.textContent=(m.staff?'직원 · ':'')+new Date(m.at||Date.now()).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'});d.appendChild(t);
   var l=L(),near=l.scrollHeight-l.scrollTop-l.clientHeight<80;l.appendChild(d);if(near||!m.staff)l.scrollTop=l.scrollHeight}
+ var PH='https://qabrelgdencnuicsxsnk.supabase.co/storage/v1/object/public/inq-photos/';
+ function fill(d,body){body.split(/(https?:\/\/[^\s<>"']+)/i).forEach(function(x,i){if(!x)return;
+  if(!(i%2)){d.appendChild(document.createTextNode(x));return}
+  var a=document.createElement('a');a.href=x;a.target='_blank';a.rel='noopener noreferrer nofollow';
+  if(x.indexOf(PH)===0&&/^[a-z0-9]+\.jpg$/.test(x.slice(PH.length))){var g=document.createElement('img');g.src=x;g.alt='보낸 사진';g.onload=function(){var l=L();if(l.scrollHeight-l.scrollTop-l.clientHeight<g.height+100)l.scrollTop=l.scrollHeight};a.appendChild(g)}else a.textContent=x;
+  d.appendChild(a)})}
+ function shrink(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f),g=new Image();
+  g.onload=function(){var k=Math.min(1,1600/Math.max(g.width,g.height)),c=document.createElement('canvas');c.width=Math.round(g.width*k);c.height=Math.round(g.height*k);var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(g,0,0,c.width,c.height);URL.revokeObjectURL(u);(function enc(q){c.toBlob(function(b){if(!b)return no();if(b.size>1048576&&q>.4)return enc(q-.15);ok(b)},'image/jpeg',q)})(.82)};
+  g.onerror=function(){URL.revokeObjectURL(u);no()};g.src=u})}
+ var upAt=0,phMem={d:'',n:0};
+ function phToday(){var d=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}),o=null;try{o=JSON.parse(localStorage.getItem('inq_phn'))}catch(e){}
+  if(o&&o.d===d&&o.n>(phMem.d===d?phMem.n:0))phMem=o;if(phMem.d!==d)phMem={d:d,n:0};return phMem}
+ window.iqPhoto=async function(inp){var f=inp.files[0],btn=document.getElementById('iq_ph');inp.value='';if(!f||dead||btn.disabled)return;
+  if(Date.now()-upAt<5000){sys('사진은 잠시 후 다시 보내 주세요.');return}
+  if(f.size>10*1048576){sys('사진 용량이 너무 큽니다. 10MB 이하 사진만 보낼 수 있습니다.');L().scrollTop=L().scrollHeight;return}
+  if(phToday().n>=10){sys('사진은 하루에 10장까지 보낼 수 있습니다. 내일 다시 보내 주세요.');L().scrollTop=L().scrollHeight;return}
+  btn.disabled=true;
+  try{if(!joined&&!await join())return;
+   var b;try{b=await shrink(f)}catch(e){sys('이 사진 형식은 열 수 없습니다. JPG 또는 PNG로 보내 주세요.');return}
+   var n=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function(v){return('0'+v.toString(16)).slice(-2)}).join('')+'.jpg';
+   var up=await iqdb.storage.from('inq-photos').upload(n,b,{contentType:'image/jpeg',upsert:false});
+   if(up.error){sys('사진을 올리지 못했습니다. 잠시 후 다시 시도해 주세요.');console.error(up.error);return}
+   var r=await iqdb.rpc('inq_send',{p_token:tok,p_body:PH+n});
+   if(r.data&&r.data.kicked)return end();
+   if(r.error||!r.data||r.data.error){sys('사진을 전송하지 못했습니다.');console.error(r.error||r.data);return}
+   upAt=Date.now();var c=phToday();c.n++;try{localStorage.setItem('inq_phn',JSON.stringify(c))}catch(e){}await poll();armRemind();
+  }catch(e){sys('사진을 전송하지 못했습니다.');console.error(e)}finally{btn.disabled=false}};
  function sys(t){var d=document.createElement('div');d.className='s';d.style.cssText='text-align:center;margin:8px 0';d.textContent=t;L().appendChild(d)}
- function welcome(re){var o=document.getElementById('iq_wl');if(o)o.remove();var d=document.createElement('div');d.id='iq_wl';d.className='s wl';d.innerHTML='<b>'+(re?'아직 답변 전입니다. 직원이 확인 중입니다.':'안녕하세요, 이진주방산업입니다.')+'</b><ul><li><b>문의 확인 시간</b>: 오전 9시 ~ 오후 4시 (공휴일 휴무)<br>그 외 시간에 남기신 글은 다음 확인 시간에 답변드립니다.</li><li>직원 답변이 늦을 수 있습니다. <b>연락처와 문의 내용</b>을 남겨 주시면 빠르게 답변드리겠습니다.</li><li>기타 자료는 메일로 보내 주세요.<br><a href="mailto:fb1234@naver.com">fb1234@naver.com</a></li><li>보안을 위해 이 창에는 <b>문의 내용(글)만</b> 가능하며, 링크·파일·사진은 올릴 수 없습니다.</li></ul><small>접속 IP가 기록됩니다. 주소·계좌 등 민감한 개인정보는 입력하지 마세요.</small>';var l=L();l.appendChild(d);l.scrollTop=l.scrollHeight}
+ function welcome(re){var o=document.getElementById('iq_wl');if(o)o.remove();var d=document.createElement('div');d.id='iq_wl';d.className='s wl';d.innerHTML='<b>'+(re?'아직 답변 전입니다. 직원이 확인 중입니다.':'안녕하세요, 이진주방산업입니다.')+'</b><ul><li><b>문의 확인 시간</b>: 오전 9시 ~ 오후 4시 (공휴일 휴무)<br>그 외 시간에 남기신 글은 다음 확인 시간에 답변드립니다.</li><li>직원 답변이 늦을 수 있습니다. <b>연락처와 문의 내용</b>을 남겨 주시면 빠르게 답변드리겠습니다.</li><li>기타 자료는 메일로 보내 주세요.<br><a href="mailto:fb1234@naver.com">fb1234@naver.com</a></li><li><b>사진과 링크</b>를 보내실 수 있습니다. 사진은 📷 버튼을 눌러 주세요(1장 10MB 이하, 하루 10장). 링크는 비밀번호가 필요합니다.</li></ul><small>접속 IP가 기록됩니다. 주소·계좌 등 민감한 개인정보는 입력하지 마세요.</small>';var l=L();l.appendChild(d);l.scrollTop=l.scrollHeight}
  function armRemind(){clearTimeout(rt);remindN=0;var at=Date.now();(function fire(){rt=setTimeout(function(){if(dead)return;if(lastStaffAt<at){welcome(true);if(++remindN<3)fire()}},120000)})()}
  function end(){dead=true;clearInterval(timer);document.getElementById('iq_in').style.display='none';document.getElementById('iq_info').style.display='none';sys('대화가 종료되었습니다. 급한 문의는 위의 전화번호로 연락해 주세요.')}
  async function join(){var nv=document.getElementById('iq_name').value.trim();var r=await iqdb.rpc('inq_join',{p_token:tok,p_name:nv});if(!r.error)nameSent=nv;
@@ -451,6 +482,7 @@ var _initP=init();
   if(!dead){if(!joined)await join();await poll();if(!dead)welcome();clearInterval(timer);if(!dead)timer=setInterval(poll,3000);setTimeout(function(){var t=document.getElementById('iq_txt');if(t)t.focus()},50)}};
  window.iqClose=function(){document.getElementById('iq_pn').style.display='none';document.getElementById('iq_btn').style.display='';clearInterval(timer)};
  window.iqSend=async function(){var t=document.getElementById('iq_txt'),v=t.value.trim();if(!v||dead)return;
+  if(/https?:\/\/|www\./i.test(v)){var pw=prompt('링크를 보내려면 비밀번호를 입력하세요.');if(pw===null)return;if(pw.trim()!=='0088'){sys('비밀번호가 틀려 링크를 보내지 않았습니다.');L().scrollTop=L().scrollHeight;return}}
   try{localStorage.setItem('inq_name',document.getElementById('iq_name').value)}catch(e){}
   try{localStorage.setItem('inq_tel',document.getElementById('iq_tel').value)}catch(e){}
   if(!joined&&!await join())return;t.value='';
