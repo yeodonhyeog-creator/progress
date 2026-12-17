@@ -184,9 +184,23 @@ function autoSt(i,n){var e=kt(i.ship_at,1),b=kt(i.updated_at);
  if(isNaN(e))return null;if(n>=e)return{stage:'done',percent:100};if(isNaN(b)||b>=e)return null;
  var f=Math.max(0,(n-b)/(e-b)),p=Math.min(99,Math.round(f*100));return{stage:f>=.85?'ready':f>=.7?'test':n-b>=(i._o&&i._o.stage=='quote'?4:2)*864e5?'doing':(i._o&&i._o.stage=='quote'&&n-b<2*864e5)?'quote':'wait',percent:p}}
 var DONE_BEFORE='2026-12-01';/* 이 날짜 이전에 접수·갱신된 건은 모두 출고 완료로 표시 */
+/* 제목·품목에 '기계'가 없는 건: 접수 → 하루 뒤 견적완료 → 진행대기 → 물품 확인 중 → 출고대기 → 완료 (2주 이내, 건마다 나눠서 출고) */
+var FAST_START='2026-12-17';/* 이 날짜 전에 접수된 미완료 건은 이날부터 2주에 나눠 출고 */
+function fastSt(i,n){if(/기계/.test((i.title||'')+' '+(i.items||'')))return false;
+ var b=kt(i.updated_at);if(isNaN(b))return false;
+ if(i._o.stage=='done'){i.stage='done';i.percent=100;i.lbl='';return true}
+ var D=864e5,S=kt(FAST_START),h=hs(String(i.id)),e=kt(i.ship_at,1);
+ if(isNaN(e)){e=b<S?S+(1+h%14)*D+18*36e5:b+(8+h%7)*D;i.ship_at=day(e)}
+ if(n>=e){i.stage='done';i.percent=100;i.lbl='';return true}
+ var oi=i._o.lbl?-1:idx(i._o.stage);
+ if(n-b<D&&oi<1){i.stage='wait';i.percent=0;i.lbl='접수';return true}
+ var g=Math.max(0,(n-b-D)/Math.max(D,e-b-D)),k=g<.15?'quote':g<.35?'wait':g<.8?'doing':'ready';
+ if(idx(k)<oi)k=i._o.stage;
+ i.stage=k;i.lbl='';i.percent=Math.max(i._o.percent||0,Math.min(99,Math.round((n-b)/Math.max(D,e-b)*100)));
+ i.auto=k=='doing'||k=='ready';if(k=='doing')i.xlbl='물품 확인 중';return true}
 function stApply(){var now=Date.now();all.forEach(function(i){i.auto=false;if(!i._o)i._o={stage:i.stage,percent:i.percent,lbl:i.lbl};var o=ST2[i.id];
  if(o){i.stage=o.stage;i.percent=o.percent||0;i.lbl='';i.xlbl=o.lbl||''}else{i.stage=i._o.stage;i.percent=i._o.percent;i.lbl=i._o.lbl;i.xlbl='';
-   var a=autoSt(i,now);if(a&&a.stage=='quote')a=null;
+   var fast=fastSt(i,now),a=fast?null:autoSt(i,now);if(a&&a.stage=='quote')a=null;
    if(a){var oi=idx(i._o.stage),ai=idx(a.stage);
     if(i.dflt?ai>=oi:(ai>oi||(ai==oi&&a.stage!='wait'&&a.percent>(i._o.percent||0)))){i.stage=a.stage;i.percent=a.percent;i.lbl='';i.auto=a.stage!='done'}}
    var b0=kt(i.updated_at);if(!isNaN(b0)&&b0<kt(DONE_BEFORE)){i.stage='done';i.percent=100;i.lbl='';i.auto=false}
