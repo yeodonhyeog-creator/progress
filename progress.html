@@ -176,28 +176,25 @@ async function stSave(id){var s=$('ss_'+id).value,pc=Math.max(0,Math.min(100,par
  ADM=p;if(s)ST2[id]={stage:s,percent:pc,lbl:lb};else delete ST2[id];render()}
 function kt(t,end){if(!t)return NaN;t=String(t).trim().replace(' ','T');if(/^\d{4}-\d\d-\d\d$/.test(t))t+=end?'T18:00:00+09:00':'T00:00:00+09:00';else if(!/(Z|[+-]\d\d:?\d\d)$/.test(t))t+='+09:00';return new Date(t).getTime()}
 /* 출고일에 맞춘 자동 진행: 접수(갱신)일~출고일 구간 비율로 단계·진행률 계산 */
-/* 출고일이 없는 기존 건의 기본 제작기간: 충진기 5개월, 혼합기 3주, 교반기·전기 곰솥 2주, 그 외 1개월 (여러 품목이면 가장 긴 기간) */
-function dflEnd(b,t){var c=[],M=function(k){var d=new Date(b);d.setUTCMonth(d.getUTCMonth()+k);return d.getTime()},D=function(k){return b+k*864e5};
- t=String(t||'');if(/충진기/.test(t))c.push(M(5));if(/혼합기/.test(t))c.push(D(21));if(/교반기|전기 ?곰솥/.test(t))c.push(D(14));if(!c.length)c.push(M(1));return Math.max.apply(null,c)}
+/* 작업 기간: 충진기 3개월, 혼합기·캡핑기·용기 이송기 1개월, 그 외 2주 (여러 품목이면 가장 긴 기간) */
+function dflEnd(b,t){var M=function(k){var d=new Date(b);d.setUTCMonth(d.getUTCMonth()+k);return d.getTime()};
+ t=String(t||'');if(/충진기/.test(t))return M(3);if(/혼합기|캡핑기|용기 ?이송기/.test(t))return M(1);return b+14*864e5}
 function autoSt(i,n){var e=kt(i.ship_at,1),b=kt(i.updated_at);
  if(isNaN(e)&&i.dflt&&!isNaN(b))e=dflEnd(b,(i.title||'')+' '+(i.items||''));
  if(isNaN(e))return null;if(n>=e)return{stage:'done',percent:100};if(isNaN(b)||b>=e)return null;
  var f=Math.max(0,(n-b)/(e-b)),p=Math.min(99,Math.round(f*100));return{stage:f>=.85?'ready':f>=.7?'test':n-b>=(i._o&&i._o.stage=='quote'?4:2)*864e5?'doing':(i._o&&i._o.stage=='quote'&&n-b<2*864e5)?'quote':'wait',percent:p}}
 var DONE_BEFORE='2026-12-01';/* 이 날짜 이전에 접수·갱신된 건은 모두 출고 완료로 표시 */
-/* 제목·품목에 '기계'가 없는 건: 접수 → 하루 뒤 견적완료 → 진행대기 → 물품 확인 중 → 출고대기 → 완료 (2주 이내, 건마다 나눠서 출고) */
-var FAST_START='2026-12-17';/* 이 날짜 전에 접수된 미완료 건은 이날부터 2주에 나눠 출고 */
-function fastSt(i,n){if(/기계/.test((i.title||'')+' '+(i.items||'')))return false;
- var b=kt(i.updated_at);if(isNaN(b))return false;
+/* 접수부터 작업 기간을 나눠 자동 진행: 접수 → 하루 뒤 견적완료 → 진행대기 → 물품 확인 중 → 작업중 → 출고대기 → 완료 */
+function fastSt(i,n){var b=kt(i.updated_at);if(isNaN(b))return false;
  if(i._o.stage=='done'){i.stage='done';i.percent=100;i.lbl='';return true}
- var D=864e5,S=kt(FAST_START),h=hs(String(i.id)),e=kt(i.ship_at,1);
- if(isNaN(e)){e=b<S?S+(1+h%14)*D+18*36e5:b+(8+h%7)*D;i.ship_at=day(e)}
+ var D=864e5,e=kt(i.ship_at,1);
+ if(isNaN(e)){i.ship_at=day(dflEnd(b,(i.title||'')+' '+(i.items||'')));e=kt(i.ship_at,1)}
  if(n>=e){i.stage='done';i.percent=100;i.lbl='';return true}
- var oi=i._o.lbl?-1:idx(i._o.stage);
- if(n-b<D&&oi<1){i.stage='wait';i.percent=0;i.lbl='접수';return true}
- var g=Math.max(0,(n-b-D)/Math.max(D,e-b-D)),k=g<.15?'quote':g<.35?'wait':g<.8?'doing':'ready';
- if(idx(k)<oi)k=i._o.stage;
- i.stage=k;i.lbl='';i.percent=Math.max(i._o.percent||0,Math.min(99,Math.round((n-b)/Math.max(D,e-b)*100)));
- i.auto=k=='doing'||k=='ready';if(k=='doing')i.xlbl='물품 확인 중';return true}
+ var f=Math.max(0,(n-b)/Math.max(D,e-b)),oi=i._o.lbl?-1:idx(i._o.stage),k=n-b<D?'intake':n-b<2*D?'quote':f<.2?'wait':f<.45?'doing':f<.85?'doing':'ready';
+ i.percent=Math.max(i._o.percent||0,Math.min(99,Math.round(f*100)));i.auto=true;
+ if(k=='intake'&&oi<1){i.stage='wait';i.lbl='접수';return true}
+ if(k=='intake'||idx(k)<oi)k=i._o.stage;
+ i.stage=k;i.lbl='';if(k=='doing')i.xlbl=f<.45?'물품 확인 중':'작업중';return true}
 function stApply(){var now=Date.now();all.forEach(function(i){i.auto=false;if(!i._o)i._o={stage:i.stage,percent:i.percent,lbl:i.lbl};var o=ST2[i.id];
  if(o){i.stage=o.stage;i.percent=o.percent||0;i.lbl='';i.xlbl=o.lbl||''}else{i.stage=i._o.stage;i.percent=i._o.percent;i.lbl=i._o.lbl;i.xlbl='';
    var fast=fastSt(i,now),a=fast?null:autoSt(i,now);if(a&&a.stage=='quote')a=null;
@@ -241,6 +238,11 @@ async function shSave(id){var d=$('shd_'+id).value.trim(),p=$('shp_'+id).value,m
  if(!r||r.error){m.textContent=/password|비밀번호/i.test((r&&r.error&&r.error.message)||'')?'비밀번호가 맞지 않습니다.':'저장하지 못했습니다. (서버에 출고일 저장 설정이 필요합니다)';return}
  ADM=p;if(d)SH2[id]=d;else delete SH2[id];render()}
 function wm(){return'문의 '+PHONE}
+/* 출고 예정까지 남은 시간 (1초마다 갱신, 날짜만 있으면 그날 18시 기준) */
+function leftTxt(t){var x=Math.floor((t-Date.now())/1000);if(x<=0)return'⏱ 출고 예정 시간 지남';var p=function(v){return(v<10?'0':'')+v},d=Math.floor(x/86400);
+ return'⏱ 남은 시간 '+(d?d+'일 ':'')+p(Math.floor(x/3600)%24)+':'+p(Math.floor(x/60)%60)+':'+p(x%60)}
+function left(it){var t=kt(it.ship_at,1);return it.stage=='done'||isNaN(t)?'':'<div class="s" data-left="'+t+'">'+leftTxt(t)+'</div>'}
+setInterval(function(){document.querySelectorAll('[data-left]').forEach(function(e){e.textContent=leftTxt(+e.getAttribute('data-left'))})},1000);
 function steps(it){var i=idx(it.stage),h='<div class="steps">';
  ST.forEach(function(x,k){h+='<i class="'+(k<i||it.stage=='done'?'d':k==i?'c':'')+'"></i>'});
  h+='</div><div class="lb">'+ST.map(function(x,k){return k==i?'<b>'+lab(it.title,k)+'</b>':'<span>'+lab(it.title,k)+'</span>'}).join('')+'</div>';
@@ -260,7 +262,7 @@ function render(){all.forEach(function(i){if(VM2[i.id]!==undefined)i.video_url=V
  var l=all.filter(function(i){return(cat=='전체'||kind(i.title)==cat)&&(flt=='all'||mt(i,flt))&&(i.title+' '+(i.region||'')).toLowerCase().indexOf(kw)>-1});
  var tp=Math.max(1,Math.ceil(l.length/PS));if(pg>tp)pg=tp;var off=(pg-1)*PS,full=l;l=l.slice(off,off+PS);
  $('list').innerHTML=full.length?'<table><tr><th>번호</th><th>날짜</th><th>지역</th><th>회사명</th><th>제목</th><th>작업 현황</th><th>예상 출고 일시</th></tr>'+l.map(function(it,n){
-  var h='<tr class="r" data-id="'+esc(it.id)+'" onclick="row(\''+it.id+'\')"><td>'+(full.length-off-n)+'</td><td>'+esc(dd(it.updated_at))+'</td><td>'+esc(it.region||'-')+'</td><td>'+esc(it.company_masked||'')+'</td><td>'+esc(it.title)+(it.video_url?' ▶':'')+'</td><td>'+(it.xlbl?esc(it.xlbl):(it.lbl||lab(it.title,idx(it.stage))))+((it.stage=='doing'||it.auto)?' '+it.percent+'%':'')+'</td><td>'+esc((it.ship_at||'-').replace('T',' '))+'</td></tr>';
+  var h='<tr class="r" data-id="'+esc(it.id)+'" onclick="row(\''+it.id+'\')"><td>'+(full.length-off-n)+'</td><td>'+esc(dd(it.updated_at))+'</td><td>'+esc(it.region||'-')+'</td><td>'+esc(it.company_masked||'')+'</td><td>'+esc(it.title)+(it.video_url?' ▶':'')+'</td><td>'+(it.xlbl?esc(it.xlbl):(it.lbl||lab(it.title,idx(it.stage))))+((it.stage=='doing'||it.auto)?' '+it.percent+'%':'')+'</td><td>'+esc((it.ship_at||'-').replace('T',' '))+left(it)+'</td></tr>';
   if(open_==it.id)h+='<tr><td colspan="7">'+steps(it)+det(it)+'<div class="s">갱신 '+day(it.updated_at)+'</div>'+vidBtn(it.id,it.video_url)+'</td></tr>';
   return h}).join('')+'</table>'+pager(tp):'<div class="card">검색 결과가 없습니다.<br>본인 진행 건이 보이지 않는 경우, 공개·비공개 요청이 없을 시 관리자의 판단에 따라 처리하므로 비공개 상태일 수 있습니다.<br>공개를 원하시면 <a href="tel:01042731972">010-4273-1972</a> 로 전화 또는 문자 등으로 요청해 주세요. (<a href="sms:01042731972">문자 보내기</a>)</div>'}
 function pager(tp){if(tp<2)return'';var h='<div class="chips" style="justify-content:center;margin:14px 0">',s=Math.max(1,pg-3),e=Math.min(tp,pg+3);
@@ -287,7 +289,7 @@ function mt(i,f){return f=='intake'?!!i.lbl:i.stage==f&&!(f=='wait'&&i.lbl)}
 var DFLT_UNTIL='2026-12-06';/* 이 날짜까지 접수된 기존 건만 기본기간 자동진행, 이후 건은 출고일을 기재 */
 function cleanCo(s){return String(s||'').replace(/[\s\-]*\d{4,}[\s\-]*/g,' ').trim()}
 function sched(a){var today=day(new Date());return a.map(function(x){var g=gen(x.sid),pb=(window.PUB||{})[x.sid]||(window.PUB||{})[String(x.sid).replace(/^s_/,'')],pm=/공개표시:\s*(.*?)\s*\/\s*(.*)/.exec(x.memo||x.note||''),co=x.company||cleanCo(pb&&pb.c)||cleanCo(pm&&pm[1])||g.company,pr=x.product||(pb&&pb.p)||(pm&&pm[2])||g.product,st=x.stage,lb='';
- if(!st){var rd=new Date(String(x.recv||'').slice(0,10)),lim=new Date(isNaN(rd)?0:dflEnd(rd.getTime(),pr+' '+(x.items||'')));if(!isNaN(rd)&&new Date(today)>=lim)st='done';else if(x.kind=='quotecal')st='quote';else if(x.ship&&x.ship.slice(0,10)<today)st='done';else{st='wait';lb='접수'}}
+ if(!st){var rd=new Date(String(x.recv||'').slice(0,10)),lim=new Date(isNaN(rd)?0:dflEnd(rd.getTime(),pr+' '+(x.items||'')));if(!isNaN(rd)&&new Date(today)>lim&&!(x.ship&&x.ship.slice(0,10)>=today))st='done';else if(x.kind=='quotecal')st='quote';else if(x.ship&&x.ship.slice(0,10)<today)st='done';else{st='wait';lb='접수'}}
  return{dflt:!x.stage&&!x.ship&&String(x.recv||'').slice(0,10)<=DFLT_UNTIL,id:'s_'+x.sid,title:pr,company_masked:co,stage:st,percent:x.percent||0,ship_at:x.ship||'',video_url:(window.VM||{})[x.sid]||'',updated_at:x.recv,lbl:lb,region:x.region||'',items:x.items||'',ref:x.ref||'',note:x.note||''}})}
 function dd(t){return/^\d{4}-\d\d-\d\d$/.test(t||'')?t:day(t)}
 function det(it){var h='';if(it.ref)h+='<div class="s">견적번호 '+esc(it.ref)+'</div>';if(it.items)h+='<ul>'+it.items.split('\n').map(function(i){return'<li>'+esc(i)+'</li>'}).join('')+'</ul>';if(it.note)h+='<p>📝 '+esc(it.note)+'</p>';return h}
@@ -315,7 +317,7 @@ async function look(){var c=$('code').value.trim();$('det').innerHTML='';
  var x=d.detail||{},it=(x.items||[]).map(function(i){return'<li>'+esc(i.name)+' '+esc(i.spec||'')+' × '+esc(i.qty||'')+esc(i.unit||'')+'</li>'}).join('');
  var lg=(x.log||[]).slice().reverse().map(function(g){return'<div><b>'+lab(d.title,idx(g.s))+(g.s=='doing'?' '+g.p+'%':'')+'</b> <span class="s">'+(g.t?new Date(g.t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'')+'</span></div>'}).join('');
  $('det').innerHTML='<hr><div class="t">'+esc(d.title)+'</div><div class="s">'+esc(d.company_masked||'')+'</div>'+steps(d)+
- '<p class="s">제작 시작 '+esc((x.makeAt||'-').replace('T',' '))+' · 출고 예정 '+esc((x.shipAt||'-').replace('T',' '))+'</p>'+(it?'<ul>'+it+'</ul>':'')+
+ '<p class="s">제작 시작 '+esc((x.makeAt||'-').replace('T',' '))+' · 출고 예정 '+esc((x.shipAt||'-').replace('T',' '))+'</p>'+left({stage:d.stage,ship_at:x.shipAt})+(it?'<ul>'+it+'</ul>':'')+
  (x.memo?'<p>📝 '+esc(x.memo)+'</p>':'')+'<div class="tl">'+lg+'</div>'+(d.video_url?'<button style="background:#7c3aed" onclick="tv(\'my\',mine)">▶ 영상 보기</button><div id="v_my"></div>':'')}
 async function telLook(){var t=$('tel').value.trim(),o=$('telres'),ph=PHONE;
  if(t.replace(/\D/g,'').length<9){o.innerHTML='<div class="s">전화번호 전체를 입력해 주세요. (뒷자리만으로는 조회되지 않습니다)</div>';return}
@@ -328,7 +330,7 @@ async function telLook(){var t=$('tel').value.trim(),o=$('telres'),ph=PHONE;
  if(d.status=='format'){o.innerHTML='<div class="s">전화번호 형식이 올바르지 않습니다.</div>';return}
  var ids=(d.ids||[]).map(String),l=all.filter(function(x){return ids.indexOf(String(x.id))>-1});
  if(d.status!='ok'||!l.length){o.innerHTML='<div class="s">조회되는 진행 건이 없습니다.<br>접수 때 알려 주신 번호가 맞는지 확인해 주세요. 번호가 맞는데도 조회되지 않는 경우, 공개·비공개 요청이 없을 시 관리자의 판단에 따라 처리하므로 비공개 상태일 수 있습니다.<br>공개를 원하시면 <a href="tel:01042731972" style="color:#0b63b6;font-weight:800">'+ph+'</a> 로 전화 또는 문자 등으로 요청해 주세요.</div>';return}
- o.innerHTML=l.map(function(it){return'<div class="card"><div class="t">'+esc(it.title||'')+'</div><div class="s">'+(String(it.id).indexOf('s_')==0?'접수 ':'갱신 ')+esc(dd(it.updated_at))+'</div>'+steps(it)+'<p class="s">출고 예정 '+esc((it.ship_at||'-').replace('T',' '))+'</p></div>'}).join('');
+ o.innerHTML=l.map(function(it){return'<div class="card"><div class="t">'+esc(it.title||'')+'</div><div class="s">'+(String(it.id).indexOf('s_')==0?'접수 ':'갱신 ')+esc(dd(it.updated_at))+'</div>'+steps(it)+'<p class="s">출고 예정 '+esc((it.ship_at||'-').replace('T',' '))+'</p>'+left(it)+'</div>'}).join('');
  $('tel').value=''}
 /* 영상이 있는 줄: 마우스를 올리면 영상 미리보기(펼침), 치우면 사라짐, 클릭하면 아래로 펼침 */
 var HV={t:null,id:'',el:null};
