@@ -437,6 +437,7 @@ var _initP=init();
  try{tok=localStorage.getItem('inq_tok')}catch(e){}
  if(!tok||!/^[A-Za-z0-9]{16,64}$/.test(tok)){var u=crypto.getRandomValues(new Uint8Array(20));tok=Array.from(u).map(function(n){return'abcdefghijkmnpqrstuvwxyz23456789'[n%32]}).join('');try{localStorage.setItem('inq_tok',tok)}catch(e){}}
  try{var sn=localStorage.getItem('inq_name');if(sn)document.getElementById('iq_name').value=sn;var st=localStorage.getItem('inq_tel');if(st)document.getElementById('iq_tel').value=st}catch(e){}
+ function tmo(p,ms){return Promise.race([p,new Promise(function(res){setTimeout(function(){res({error:{message:'timeout'},data:null})},ms)})])}
  function L(){return document.getElementById('iq_log')}
  function add(m){var d=document.createElement('div');d.className='iq_m '+(m.staff?'st':'me');fill(d,String(m.body));
   var t=document.createElement('i');t.textContent=(m.staff?'직원 · ':'')+new Date(m.at||Date.now()).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'});d.appendChild(t);
@@ -472,10 +473,10 @@ var _initP=init();
  function welcome(re){var o=document.getElementById('iq_wl');if(o)o.remove();var d=document.createElement('div');d.id='iq_wl';d.className='s wl';d.innerHTML='<b>'+(re?'아직 답변 전입니다. 직원이 확인 중입니다.':'안녕하세요, 이진주방산업입니다.')+'</b><ul><li><b>문의 확인 시간</b>: 오전 9시 ~ 오후 4시 (공휴일 휴무)<br>그 외 시간에 남기신 글은 다음 확인 시간에 답변드립니다.</li><li>직원 답변이 늦을 수 있습니다. <b>연락처와 문의 내용</b>을 남겨 주시면 빠르게 답변드리겠습니다.</li><li>기타 자료는 메일로 보내 주세요.<br><a href="mailto:fb1234@naver.com">fb1234@naver.com</a></li><li><b>사진과 링크</b>를 보내실 수 있습니다. 사진은 📷 버튼을 눌러 주세요(1장 10MB 이하, 하루 10장). 링크는 비밀번호가 필요합니다.</li></ul><small>접속 IP가 기록됩니다. 주소·계좌 등 민감한 개인정보는 입력하지 마세요.</small>';var l=L();l.appendChild(d);l.scrollTop=l.scrollHeight}
  function armRemind(){clearTimeout(rt);remindN=0;var at=Date.now();(function fire(){rt=setTimeout(function(){if(dead)return;if(lastStaffAt<at){welcome(true);if(++remindN<3)fire()}},120000)})()}
  function end(){dead=true;clearInterval(timer);document.getElementById('iq_in').style.display='none';document.getElementById('iq_info').style.display='none';sys('대화가 종료되었습니다. 급한 문의는 위의 전화번호로 연락해 주세요.')}
- async function join(){var nv=document.getElementById('iq_name').value.trim();var r=await iqdb.rpc('inq_join',{p_token:tok,p_name:nv});if(!r.error)nameSent=nv;
-  if(r.error){sys('연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'+(location.search.indexOf('debug')>-1?' ['+(r.error.message||r.error.code||'')+']':''));try{console.error('inq_join',r.error)}catch(e){}return false}
+ async function join(){var nv=document.getElementById('iq_name').value.trim();var r=await tmo(iqdb.rpc('inq_join',{p_token:tok,p_name:nv}),10000);if(!r.error)nameSent=nv;
+  if(r.error){sys('연결하지 못했습니다. 잠시 후 다시 시도해 주세요. 급한 문의는 '+PHONE+' 로 전화 주세요.'+(location.search.indexOf('debug')>-1?' ['+(r.error.message||r.error.code||'')+']':''));try{console.error('inq_join',r.error)}catch(e){}return false}
   if(r.data&&r.data.kicked){end();return false}joined=true;return true}
- async function poll(){if(busy||dead||!joined)return;busy=true;try{var r=await iqdb.rpc('inq_get',{p_token:tok,p_after:last});
+ async function poll(){if(busy||dead||!joined)return;busy=true;try{var r=await tmo(iqdb.rpc('inq_get',{p_token:tok,p_after:last}),10000);
   if(r.data&&r.data.kicked)return end();
   ((r.data&&r.data.msgs)||[]).forEach(function(m){if(m.id>last){last=m.id;if(m.staff){staffSeen=true;lastStaffAt=Date.now()}add(m)}})}finally{busy=false}}
  window.iqOpen=async function(){document.getElementById('iq_btn').style.display='none';document.getElementById('iq_pn').style.display='flex';
@@ -488,7 +489,7 @@ var _initP=init();
   if(!joined&&!await join())return;t.value='';
   var nn=document.getElementById('iq_name').value.trim();if(nn&&nn!==nameSent){var jr=await iqdb.rpc('inq_join',{p_token:tok,p_name:nn});if(!jr.error&&jr.data&&jr.data.kicked)return end();if(!jr.error)nameSent=nn}
   var tel=document.getElementById('iq_tel').value.trim();if(tel&&tel!==telSent){var cr=await iqdb.rpc('inq_contact',{p_token:tok,p_contact:tel});if(!cr.error&&cr.data&&cr.data.ok)telSent=tel}
-  var r=await iqdb.rpc('inq_send',{p_token:tok,p_body:v});
+  var r=await tmo(iqdb.rpc('inq_send',{p_token:tok,p_body:v}),10000);
   if(r.error||!r.data||r.data.error){t.value=v;sys(r.data&&r.data.error=='slow'?'너무 빠르게 보내고 있습니다. 잠시 후 다시 보내 주세요.':'전송하지 못했습니다.');return}
   if(r.data.kicked)return end();
   await poll();armRemind();
